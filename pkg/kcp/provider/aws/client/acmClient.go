@@ -97,17 +97,25 @@ func (c *acmClient) ListCertificates(ctx context.Context) ([]acmtypes.Certificat
 	// as a method on the type rather than a package-level function.
 	// https://docs.aws.amazon.com/acm/latest/APIReference/API_ListCertificates.html
 	// https://docs.aws.amazon.com/acm/latest/APIReference/API_Filters.html
+	var result []acmtypes.CertificateSummary
 	params := &acm.ListCertificatesInput{
 		CertificateStatuses: acmtypes.CertificateStatus("").Values(),
 		Includes: &acmtypes.Filters{
 			KeyTypes: acmtypes.KeyAlgorithm("").Values(),
 		},
 	}
-	out, err := c.svc.ListCertificates(ctx, params)
-	if err != nil {
-		return nil, err
+	for {
+		out, err := c.svc.ListCertificates(ctx, params)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, out.CertificateSummaryList...)
+		if out.NextToken == nil {
+			break
+		}
+		params.NextToken = out.NextToken
 	}
-	return out.CertificateSummaryList, nil
+	return result, nil
 }
 
 func (c *acmClient) ListCertificateTags(ctx context.Context, arn string) ([]acmtypes.Tag, error) {
