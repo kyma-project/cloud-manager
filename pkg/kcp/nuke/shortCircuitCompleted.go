@@ -10,7 +10,7 @@ func shortCircuitCompleted(ctx context.Context, st composed.State) (error, conte
 	state := st.(*State)
 
 	if state.ObjAsNuke().Status.State == "Completed" {
-		return composed.StopAndForget, nil
+		return composed.StopAndForget, ctx
 	}
 
 	return nil, ctx

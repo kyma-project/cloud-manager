@@ -2,9 +2,12 @@ package feature
 
 import (
 	"context"
+	"strings"
+
+	"github.com/kyma-project/cloud-manager/pkg/composed"
 	"github.com/kyma-project/cloud-manager/pkg/feature/types"
 	"github.com/kyma-project/cloud-manager/pkg/util"
-	"strings"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 const apiDisabledFlagName = "apiDisabled"
@@ -23,4 +26,14 @@ func (f *apiDisabledInfo) Value(ctx context.Context) bool {
 	}
 	v := provider.BoolVariation(ctx, apiDisabledFlagName, false)
 	return v
+}
+
+func FeatureForObjectEnabledPredicate(obj client.Object) composed.Predicate {
+	return func(ctx context.Context, state composed.State) bool {
+		cctx := ContextBuilderFromCtx(ctx).
+			FeatureFromObject(obj, state.Cluster().Scheme()).
+			Build(ctx)
+		disabled := ApiDisabled.Value(cctx)
+		return !disabled
+	}
 }

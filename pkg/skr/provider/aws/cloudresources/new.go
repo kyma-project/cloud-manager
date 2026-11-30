@@ -24,7 +24,7 @@ func New(stateFactory StateFactory) composed.Action {
 			composed.If(
 				composed.MarkedForDeletionPredicate,
 				composed.If(
-					isWafFeatureEnabled,
+					feature.FeatureForObjectEnabledPredicate(&cloudresourcesv1beta1.WafPolicy{}),
 					logGroupLoad,
 					logGroupDelete,
 				),
@@ -33,7 +33,7 @@ func New(stateFactory StateFactory) composed.Action {
 				composed.NotMarkedForDeletionPredicate,
 				composed.If(
 					composed.All(
-						isWafFeatureEnabled,
+						feature.FeatureForObjectEnabledPredicate(&cloudresourcesv1beta1.WafPolicy{}),
 						shouldWafLogGroupBeCreatedOrUpdated,
 					),
 					logGroupLoad,
@@ -53,13 +53,6 @@ func New(stateFactory StateFactory) composed.Action {
 // needs a new pass, then change the value of this constant so when composed with the
 // cloudresources.status.subscription.wafLogGroup it will yield not equal status and gate opens
 const wafLogGroupImplementation = "v1"
-
-func isWafFeatureEnabled(ctx context.Context, st composed.State) bool {
-	state := st.(*State)
-	_, cctx := feature.LoadFeatureContextFromObj(&cloudresourcesv1beta1.WafPolicy{})(ctx, state)
-	disabled := feature.ApiDisabled.Value(cctx)
-	return !disabled
-}
 
 func shouldWafLogGroupBeCreatedOrUpdated(ctx context.Context, st composed.State) bool {
 	state := st.(*State)
