@@ -118,7 +118,7 @@ lint-fix: golangci-lint ## Run golangci-lint linter and perform fixes
 
 .PHONY: build
 build: manifests generate fmt vet build_ui ## Build manager binary.
-	GOFIPS140=v1.0.0 go build -o bin/manager cmd/main.go
+	GOFIPS140=v1.0.0 go build -trimpath -ldflags="-s -w" -o bin/manager cmd/main.go
 
 .PHONY: build-for-codeql
 build-for-codeql: ## Build all packages for CodeQL analysis (no generators, no output).
@@ -199,6 +199,8 @@ build_ui: manifests kustomize # Build CRDS test
 	@$(KUSTOMIZE) build config/ui-extensions/sapnfsvolumesnapshots > config/ui-extensions/sapnfsvolumesnapshots/cloud-resources.kyma-project.io_sapnfsvolumesnapshots_ui.yaml
 	@$(KUSTOMIZE) build config/ui-extensions/sapnfsvolumesnapshotrestores > config/ui-extensions/sapnfsvolumesnapshotrestores/cloud-resources.kyma-project.io_sapnfsvolumesnapshotrestores_ui.yaml
 	@$(KUSTOMIZE) build config/ui-extensions/sapnfsvolumesnapshotschedules > config/ui-extensions/sapnfsvolumesnapshotschedules/cloud-resources.kyma-project.io_sapnfsvolumesnapshotschedules_ui.yaml
+	@$(KUSTOMIZE) build config/ui-extensions/alicloudredisinstances > config/ui-extensions/alicloudredisinstances/cloud-resources.kyma-project.io_alicloudredisinstances_ui.yaml
+	@$(KUSTOMIZE) build config/ui-extensions/alicloudredisclusters > config/ui-extensions/alicloudredisclusters/cloud-resources.kyma-project.io_alicloudredisclusters_ui.yaml
 
 
 
