@@ -14,6 +14,7 @@ import (
 	"github.com/kyma-project/cloud-manager/pkg/quota"
 
 	"github.com/kyma-project/cloud-manager/pkg/testinfra"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -31,11 +32,11 @@ var infra testinfra.Infra
 var w watcher.Watcher
 
 var _ = BeforeEach(func() {
-	w.Emit(infra.Ctx(), reconcile.Request{}, watcher.NewGinkgoTestStart())
+	w.Emit(infra.Ctx(), reconcile.Request{}, dsl.NewWatcherGinkgoTestStart())
 })
 
 var _ = AfterEach(func() {
-	w.Emit(infra.Ctx(), reconcile.Request{}, watcher.NewGinkgoTestEnd())
+	w.Emit(infra.Ctx(), reconcile.Request{}, dsl.NewWatcherGinkgoTestEnd())
 })
 
 func TestControllers(t *testing.T) {
@@ -84,7 +85,10 @@ var _ = BeforeSuite(func() {
 	_ = os.Remove(logFilePath)
 	w = watcher.New(infra.SkrManager(), watcher.NewDefaultObjectHandler(logFilePath))
 	Expect(w.ForSKR()).To(Succeed())
-	time.Sleep(time.Second)
+	toCtx, toCancel := context.WithTimeout(infra.Ctx(), 10*time.Second)
+	defer toCancel()
+	Expect(infra.SkrManager().GetCache().WaitForCacheSync(toCtx)).To(BeTrue())
+	Expect(toCtx.Err()).NotTo(HaveOccurred())
 })
 
 var _ = AfterSuite(func() {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
@@ -77,7 +78,7 @@ func (w *defaultWatcher) ForGV(gv schema.GroupVersion, opts ...builder.ForOption
 }
 
 func (w *defaultWatcher) ForSKR() error {
-	if err := w.ForGV(schema.GroupVersion{Group: "cloud-resources.kyma-project.io", Version: "v1beta1"}); err != nil {
+	if err := w.ForGV(cloudresourcesv1beta1.GroupVersion); err != nil {
 		return err
 	}
 	cloudManagedPredicate := builder.WithPredicates(predicate.NewTypedPredicateFuncs(func(obj client.Object) bool {
@@ -99,7 +100,7 @@ func (w *defaultWatcher) ForSKR() error {
 }
 
 func (w *defaultWatcher) ForKCP() error {
-	if err := w.ForGV(schema.GroupVersion{Group: "cloud-control.kyma-project.io", Version: "v1beta1"}); err != nil {
+	if err := w.ForGV(cloudcontrolv1beta1.GroupVersion); err != nil {
 		return err
 	}
 	return nil

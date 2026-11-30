@@ -8,6 +8,7 @@ import (
 	"time"
 
 	jsonpatch "github.com/evanphx/json-patch/v5"
+	"github.com/patrickmn/go-cache"
 	"gopkg.in/yaml.v3"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -94,7 +95,7 @@ func (h *YamlLoggingObjectHandler) OnObject(_ context.Context, gvk schema.GroupV
 	data := map[string]any{
 		"timestamp": time.Now().Format(time.RFC3339Nano),
 	}
-	if request.String() != "/" {
+	if request.Name != "" || request.Namespace != "" {
 		data["request"] = request.String()
 	}
 	if gvk.GroupVersion().String() != "" || gvk.Kind != "" {
@@ -108,7 +109,15 @@ func (h *YamlLoggingObjectHandler) OnObject(_ context.Context, gvk schema.GroupV
 		data["gvk"] = gvkmap
 	}
 	if obj != nil {
-		data["object"] = obj.(*unstructured.Unstructured).Object
+		u, err := toUnstructured(obj)
+		if err != nil {
+			return err
+		}
+		redacted, err := redactObject(u)
+		if err != nil {
+			return err
+		}
+		data["object"] = redacted.(*unstructured.Unstructured).Object
 	}
 	return h.writer.Write(data)
 }
@@ -116,42 +125,54 @@ func (h *YamlLoggingObjectHandler) OnObject(_ context.Context, gvk schema.GroupV
 // DiffObjectHandler forwards only changed fields to its inner handler.
 type DiffObjectHandler struct {
 	inner ObjectHandler
-	state map[reconcile.Request]client.Object
+	state *cache.Cache
 }
 
 func NewDiffObjectHandler(inner ObjectHandler) ObjectHandler {
-	return &DiffObjectHandler{inner: inner, state: make(map[reconcile.Request]client.Object)}
+	return &DiffObjectHandler{inner: inner, state: cache.New(30*time.Minute, 5*time.Minute)}
 }
 
 func (d *DiffObjectHandler) OnObject(ctx context.Context, gvk schema.GroupVersionKind, request reconcile.Request, obj client.Object) error {
 	if obj == nil {
 		err := d.inner.OnObject(ctx, gvk, request, nil)
-		delete(d.state, request)
+		d.state.Delete(request.String())
 		return err
 	}
 	if request.Name == "" || obj.GetName() == "" {
 		return d.inner.OnObject(ctx, gvk, request, obj)
 	}
-	if obj.GetObjectKind().GroupVersionKind().GroupVersion().String() == "/" {
+	objGVK := obj.GetObjectKind().GroupVersionKind()
+	if objGVK.Group == "" && objGVK.Version == "" {
 		return d.inner.OnObject(ctx, gvk, request, obj)
 	}
 
-	stripped, err := stripManagedFields(obj)
+	stripped, err := redactObject(obj)
 	if err != nil {
 		return err
 	}
 
-	prior, exists := d.state[request]
+	key := request.String()
+	prior, exists := d.state.Get(key)
 	if !exists {
-		d.state[request] = stripped
+		d.state.Set(key, stripped, cache.DefaultExpiration)
 		return d.inner.OnObject(ctx, gvk, request, stripped)
 	}
 
-	priorJSON, err := json.Marshal(prior.(*unstructured.Unstructured).Object)
+	priorObj := prior.(client.Object)
+	priorU, err := toUnstructured(priorObj)
 	if err != nil {
 		return err
 	}
-	currentJSON, err := json.Marshal(stripped.(*unstructured.Unstructured).Object)
+	currentU, err := toUnstructured(stripped)
+	if err != nil {
+		return err
+	}
+
+	priorJSON, err := json.Marshal(priorU.Object)
+	if err != nil {
+		return err
+	}
+	currentJSON, err := json.Marshal(currentU.Object)
 	if err != nil {
 		return err
 	}
@@ -171,12 +192,34 @@ func (d *DiffObjectHandler) OnObject(ctx context.Context, gvk schema.GroupVersio
 	patchObj.SetName(obj.GetName())
 	patchObj.SetNamespace(obj.GetNamespace())
 
-	d.state[request] = stripped
+	d.state.Set(key, stripped, cache.DefaultExpiration)
 	return d.inner.OnObject(ctx, gvk, request, patchObj)
 }
 
-func stripManagedFields(obj client.Object) (client.Object, error) {
+// toUnstructured returns obj as *unstructured.Unstructured, JSON-round-tripping if necessary.
+func toUnstructured(obj client.Object) (*unstructured.Unstructured, error) {
+	if u, ok := obj.(*unstructured.Unstructured); ok {
+		return u, nil
+	}
 	raw, err := json.Marshal(obj)
+	if err != nil {
+		return nil, err
+	}
+	var m map[string]any
+	if err = json.Unmarshal(raw, &m); err != nil {
+		return nil, err
+	}
+	return &unstructured.Unstructured{Object: m}, nil
+}
+
+// redactObject strips managedFields and redacts Secret data/stringData values.
+func redactObject(obj client.Object) (client.Object, error) {
+	u, err := toUnstructured(obj)
+	if err != nil {
+		return nil, err
+	}
+	// deep-copy via JSON round-trip so we don't mutate the caller's object
+	raw, err := json.Marshal(u.Object)
 	if err != nil {
 		return nil, err
 	}
@@ -187,13 +230,21 @@ func stripManagedFields(obj client.Object) (client.Object, error) {
 	if meta, ok := m["metadata"].(map[string]any); ok {
 		delete(meta, "managedFields")
 	}
-	result := &unstructured.Unstructured{Object: m}
-	return result, nil
+	if u.GetKind() == "Secret" && (u.GetAPIVersion() == "v1" || u.GetAPIVersion() == "") {
+		for _, field := range []string{"data", "stringData"} {
+			if d, ok := m[field].(map[string]any); ok {
+				for k := range d {
+					d[k] = "*****"
+				}
+			}
+		}
+	}
+	return &unstructured.Unstructured{Object: m}, nil
 }
 
 func NewDefaultObjectHandler(filePath string) ObjectHandler {
 	return &DiffObjectHandler{
 		inner: &YamlLoggingObjectHandler{writer: NewFileLogWriter(filePath)},
-		state: make(map[reconcile.Request]client.Object),
+		state: cache.New(30*time.Minute, 5*time.Minute),
 	}
 }

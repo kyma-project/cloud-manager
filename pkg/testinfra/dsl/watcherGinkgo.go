@@ -1,4 +1,4 @@
-package watcher
+package dsl
 
 import (
 	ginkgo "github.com/onsi/ginkgo/v2"
@@ -6,7 +6,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
-func NewGinkgoTestStart() client.Object {
+func NewWatcherGinkgoTestStart() client.Object {
 	spec := ginkgo.CurrentSpecReport()
 	return &unstructured.Unstructured{Object: map[string]any{
 		"kind": "GinkgoTestStart",
@@ -19,7 +19,7 @@ func NewGinkgoTestStart() client.Object {
 	}}
 }
 
-func NewGinkgoTestEnd() client.Object {
+func NewWatcherGinkgoTestEnd() client.Object {
 	spec := ginkgo.CurrentSpecReport()
 	return &unstructured.Unstructured{Object: map[string]any{
 		"kind": "GinkgoTestEnd",
