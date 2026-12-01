@@ -23,7 +23,14 @@ runs:
         go-version-file: 'go.mod'
 
     - name: Setup OpenTofu
-      uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
+      shell: bash
+      run: |
+        TOFU_VERSION=1.13.11
+        curl -sSfL "https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}/tofu_${TOFU_VERSION}_linux_amd64.zip" \
+          -o /tmp/tofu.zip
+        unzip -q /tmp/tofu.zip tofu -d /usr/local/bin
+        chmod +x /usr/local/bin/tofu
+        tofu version
 
     - name: Display Go version
       shell: bash
