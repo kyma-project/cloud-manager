@@ -57,6 +57,7 @@ jobs:
     if: ${{ github.event_name == 'schedule' || inputs.aws }}
     permissions:
       contents: read
+      id-token: write # reusable workflow needs OIDC token permission from the caller
     uses: ./.github/workflows/e2e-tests.yaml
     secrets: inherit
     with:
@@ -68,6 +69,7 @@ jobs:
     if: ${{ github.event_name == 'schedule' || inputs.azure }}
     permissions:
       contents: read
+      id-token: write # reusable workflow needs OIDC token permission from the caller
     uses: ./.github/workflows/e2e-tests.yaml
     secrets: inherit
     with:
@@ -79,6 +81,7 @@ jobs:
     if: ${{ github.event_name == 'schedule' || inputs.gcp }}
     permissions:
       contents: read
+      id-token: write # reusable workflow needs OIDC token permission from the caller
     uses: ./.github/workflows/e2e-tests.yaml
     secrets: inherit
     with:
@@ -91,6 +94,7 @@ jobs:
     if: ${{ github.event_name == 'schedule' || inputs.alicloud }}
     permissions:
       contents: read
+      id-token: write # reusable workflow needs OIDC token permission from the caller
     uses: ./.github/workflows/e2e-tests.yaml
     secrets: inherit
     with:
