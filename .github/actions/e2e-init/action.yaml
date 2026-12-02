@@ -1,8 +1,14 @@
 name: E2E Init Action
 description: Initializes the environment for E2E tests
 inputs:
-  gardener_kubeconfig:
-    description: 'Gardener cluster kubeconfig content'
+  wif_provider:
+    description: 'Full Workload Identity provider resource name'
+    required: true
+  gcp_project_id:
+    description: 'GCP project ID (name)'
+    required: true
+  gcp_secret_name:
+    description: 'Name of the Secret Manager secret holding the Garden kubeconfig'
     required: true
   oidc_client_id:
     description: 'OIDC client ID for authentication'
@@ -29,12 +35,25 @@ runs:
       shell: bash
       run: go version
 
+    - name: Authenticate to GCP
+      uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+      with:
+        project_id: ${{ inputs.gcp_project_id }}
+        workload_identity_provider: ${{ inputs.wif_provider }}
+
+    - name: Fetch Garden kubeconfig from Secret Manager
+      id: garden-kubeconfig
+      uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
+      with:
+        secrets: |-
+          kubeconfig:${{ inputs.gcp_project_id }}/${{ inputs.gcp_secret_name }}
+
     - name: Write KUBECONFIG to file
       shell: bash
       env:
-        GARDENER_KUBECONFIG: ${{ inputs.gardener_kubeconfig }}
+        GARDEN_KUBECONFIG: ${{ steps.garden-kubeconfig.outputs.kubeconfig }}
       run: |
-        echo "$GARDENER_KUBECONFIG" > kubeconfig-garden.yaml
+        printf '%s' "$GARDEN_KUBECONFIG" > kubeconfig-garden.yaml
 
     - name: Create tmp directory
       shell: bash
