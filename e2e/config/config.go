@@ -191,7 +191,7 @@ func initConfig(cfg config.Config, obj *ConfigType) {
 
 		config.Path(
 			"tfCmd",
-			config.DefaultScalar("tofu"),
+			config.DefaultScalar("terraform"),
 		),
 	)
 }
