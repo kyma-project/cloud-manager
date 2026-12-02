@@ -3,10 +3,10 @@ run-name: E2E tests ${{ inputs.provider }} ${{ inputs.tags }} ${{ inputs.feature
 
 # Required GitHub Repository Configuration:
 #
-# Secrets (Settings > Secrets and variables > Actions > Secrets):
-#   GARDENER_KUBECONFIG          - Kubeconfig for Gardener cluster access (contains auth token)
-#
 # Variables (Settings > Secrets and variables > Actions > Variables):
+#   GCP_WIF_PROVIDER             - Full WIF provider resource name (projects/<num>/locations/global/workloadIdentityPools/<pool>/providers/<provider>)
+#   GCP_PROJECT_ID               - GCP project ID used to fetch the kubeconfig secret
+#   GCP_GARDEN_KUBECONFIG_SECRET - Name of the Secret Manager secret holding the Garden kubeconfig
 #   OIDC_CLIENT_ID               - Gardener OIDC client identifier
 #   OIDC_ISSUER_URL              - Gardener OIDC issuer endpoint (e.g., https://dex.canary.gardener.cloud.sap)
 
@@ -63,6 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write # required to mint the OIDC token for GCP Workload Identity Federation
     env:
       AWS_ROLE_NAME: CloudManagerRole
       AWS_PEERING_ROLE_NAME: CloudManagerPeeringRole
@@ -80,8 +81,10 @@ jobs:
           MISSING=""
           [ -z "${{ vars.OIDC_CLIENT_ID }}" ] && MISSING="$MISSING OIDC_CLIENT_ID"
           [ -z "${{ vars.OIDC_ISSUER_URL }}" ] && MISSING="$MISSING OIDC_ISSUER_URL"
-          [ -z "${{ secrets.GARDENER_KUBECONFIG }}" ] && MISSING="$MISSING GARDENER_KUBECONFIG"
-          
+          [ -z "${{ vars.GCP_WIF_PROVIDER }}" ] && MISSING="$MISSING GCP_WIF_PROVIDER"
+          [ -z "${{ vars.GCP_PROJECT_ID }}" ] && MISSING="$MISSING GCP_PROJECT_ID"
+          [ -z "${{ vars.GCP_GARDEN_KUBECONFIG_SECRET }}" ] && MISSING="$MISSING GCP_GARDEN_KUBECONFIG_SECRET"
+
           if [ -n "$MISSING" ]; then
             echo "::error::❌ Missing required configuration:$MISSING"
             echo "::error::Please configure these in Settings > Secrets and variables > Actions"
@@ -121,7 +124,9 @@ jobs:
         uses: ./.github/actions/e2e-init
         id: e2e-init
         with:
-          gardener_kubeconfig: ${{ secrets.GARDENER_KUBECONFIG }}
+          wif_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          gcp_project_id: ${{ vars.GCP_PROJECT_ID }}
+          gcp_secret_name: ${{ vars.GCP_GARDEN_KUBECONFIG_SECRET }}
           oidc_client_id: ${{ vars.OIDC_CLIENT_ID }}
           oidc_issuer_url: ${{ vars.OIDC_ISSUER_URL }}
           feature_flag_file: ${{ inputs.feature_flags || './pkg/feature/ff_edge.yaml' }}
