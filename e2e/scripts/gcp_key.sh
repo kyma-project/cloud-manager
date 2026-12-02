@@ -12,7 +12,7 @@ gcpInit
 # Functions
 
 usage() {
-  echo "Usage: ${BASH_SOURCE[0]} [default|peering] [create|delete|list]"
+  echo "Usage: ${BASH_SOURCE[0]} [default|peering|dns|all] [create|delete|list]"
   echo "  list - list SA keys"
   echo "  create - create new key"
   echo "  delete - delete oldest key"
@@ -77,40 +77,55 @@ list() {
   return 0
 }
 
+saEmail() {
+  local type="$1"
+  case "$type" in
+    default) echo "${SA_NAME_DEFAULT}@${GCP_PROJECT}.iam.gserviceaccount.com" ;;
+    peering) echo "${SA_NAME_PEERING}@${GCP_PROJECT}.iam.gserviceaccount.com" ;;
+    dns)     echo "${SA_NAME_DNS}@${GCP_PROJECT}.iam.gserviceaccount.com" ;;
+  esac
+}
+
 SA_TYPE=$1
 CMD=$2
+SA_ARR=()
 
-case "$1" in
-default)
-  SA_NAME="$SA_NAME_DEFAULT"
-  SA="${SA_NAME_DEFAULT}@${GCP_PROJECT}.iam.gserviceaccount.com"
+case "$SA_TYPE" in
+default|peering|dns)
+  SA_ARR=("$(saEmail "$SA_TYPE")")
   ;;
-peering)
-  SA_NAME="$SA_NAME_PEERING"
-  SA="${SA_NAME_PEERING}@${GCP_PROJECT}.iam.gserviceaccount.com"
-  ;;
-dns)
-  SA_NAME="$SA_NAME_DNS"
-  SA="${SA_NAME_DNS}@${GCP_PROJECT}.iam.gserviceaccount.com"
+all)
+  SA_ARR=("$(saEmail default)" "$(saEmail peering)" "$(saEmail dns)")
   ;;
 *)
   echo "Unknown SA type '$SA_TYPE'"
   usage 1
+  ;;
 esac
 
+for SA in "${SA_ARR[@]}"; do
+  # Re-derive SA_TYPE from the SA email so create() can select the correct Garden secret
+  # (create() branches on SA_TYPE to call saveCredentialsToGarden with the right secret name;
+  # when SA_TYPE is "all" that branch falls through to peering for every iteration)
+  case "$SA" in
+    "${SA_NAME_DEFAULT}@"*) SA_TYPE="default" ;;
+    "${SA_NAME_PEERING}@"*) SA_TYPE="peering" ;;
+    "${SA_NAME_DNS}@"*)     SA_TYPE="dns" ;;
+  esac
 
-case "$CMD" in
-create)
-  create
-  ;;
-delete)
-  delete
-  ;;
-list)
-  list
-  ;;
-*)
-  echo "Unknown command '$CMD'"
-  usage 1
-esac
-
+  case "$CMD" in
+  create)
+    create
+    ;;
+  delete)
+    delete
+    ;;
+  list)
+    list
+    ;;
+  *)
+    echo "Unknown command '$CMD'"
+    usage 1
+    ;;
+  esac
+done
