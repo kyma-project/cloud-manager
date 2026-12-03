@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
+	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
 	"github.com/kyma-project/cloud-manager/pkg/feature"
 	nuketypes "github.com/kyma-project/cloud-manager/pkg/kcp/nuke/types"
@@ -39,9 +40,15 @@ func New(stateFactory StateFactory) composed.Action {
 				loadVault,
 				loadNfsBackups,
 			),
-			loadWebAcls,
-			loadCertificates,
-			wafLogGroupLoad,
+			composed.If(
+				feature.FeatureForObjectEnabledPredicate(&cloudresourcesv1beta1.WafPolicy{}),
+				loadWebAcls,
+				wafLogGroupLoad,
+			),
+			composed.If(
+				feature.FeatureForObjectEnabledPredicate(&cloudresourcesv1beta1.Certificate{}),
+				loadCertificates,
+			),
 			// status discovered
 			providerResourceStatusDiscovered,
 			// delete
@@ -49,9 +56,15 @@ func New(stateFactory StateFactory) composed.Action {
 				feature.FFNukeBackupsAws.Predicate(),
 				deleteNfsBackup,
 			),
-			deleteWebAcls,
-			deleteCertificates,
-			wafLogGroupDelete,
+			composed.If(
+				feature.FeatureForObjectEnabledPredicate(&cloudresourcesv1beta1.WafPolicy{}),
+				deleteWebAcls,
+				wafLogGroupDelete,
+			),
+			composed.If(
+				feature.FeatureForObjectEnabledPredicate(&cloudresourcesv1beta1.Certificate{}),
+				deleteCertificates,
+			),
 			// status deleting/deleted + requeue
 			providerResourceStatusDeleting,
 			providerResourceStatusDeleted,
