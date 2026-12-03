@@ -17,7 +17,7 @@ data:
             - widget: Labels
               source: providerId
               name: status.providerId
-            - widget: Conditions
+            - widget: ConditionList
               source: conditions
               name: status.conditions
   form: |
