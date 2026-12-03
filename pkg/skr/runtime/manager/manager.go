@@ -70,6 +70,11 @@ type skrManager struct {
 	controllers []manager.Runnable
 
 	ignoreWatchErrors bool
+
+	mu      sync.Mutex
+	wg      sync.WaitGroup
+	started bool
+	ctx     context.Context
 }
 
 func (m *skrManager) IgnoreWatchErrors(v bool) {
@@ -82,11 +87,21 @@ func (m *skrManager) KymaRef() klog.ObjectRef {
 
 func (m *skrManager) Start(ctx context.Context) error {
 	//m.logger.Info("SkrManager starting")
+	m.mu.Lock()
+	if m.started {
+		m.mu.Unlock()
+		return errors.New("skr manager already started")
+	}
+	m.ctx = ctx
+	m.started = true
 	m.controllers = append(m.controllers, m.Cluster)
-	var wg sync.WaitGroup
-	for _, r := range m.controllers {
+	controllers := make([]manager.Runnable, len(m.controllers))
+	copy(controllers, m.controllers)
+	m.mu.Unlock()
+
+	for _, r := range controllers {
 		rr := r
-		wg.Go(func() {
+		m.wg.Go(func() {
 			err := rr.Start(ctx)
 			if err != nil {
 				logger := m.logger
@@ -100,14 +115,24 @@ func (m *skrManager) Start(ctx context.Context) error {
 	}
 
 	<-ctx.Done()
-	wg.Wait()
+	m.wg.Wait()
 	//m.logger.Info("SkrManager stopped")
 
 	return nil
 }
 
 func (m *skrManager) Add(runnable manager.Runnable) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.controllers = append(m.controllers, runnable)
+	if m.started {
+		ctx := m.ctx
+		m.wg.Go(func() {
+			if err := runnable.Start(ctx); err != nil {
+				m.logger.Error(err, "error starting late-added runnable")
+			}
+		})
+	}
 	return nil
 }
 
