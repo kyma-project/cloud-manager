@@ -73,7 +73,7 @@ func RemoveFinalizers(finalizers ...string) composed.Action {
 		logger := composed.LoggerFromCtx(ctx)
 		logger.Info(fmt.Sprintf("RemoveFinalizers: %v", finalizers))
 
-		if err := state.UpdateObj(ctx); err != nil {
+		if err := state.UpdateObj(ctx); client.IgnoreNotFound(err) != nil {
 			return composed.LogErrorAndReturn(err, fmt.Sprintf("Error removing Finalizers: %v", finalizers), composed.StopWithRequeue, ctx)
 		}
 

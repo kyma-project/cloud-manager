@@ -35,5 +35,5 @@ func createAwsClient(ctx context.Context, st composed.State) (error, context.Con
 
 	state.awsClient = cli
 
-	return nil, nil
+	return nil, ctx
 }
