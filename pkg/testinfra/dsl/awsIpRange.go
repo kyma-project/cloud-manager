@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
 	"github.com/3th1nk/cidr"
 	"github.com/elliotchance/pie/v2"
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	"github.com/kyma-project/cloud-manager/pkg/common"
 	awsiprangeclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/iprange/client"
 	awsutil "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/util"
+	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/utils/ptr"
 	ctrlclient "sigs.k8s.io/controller-runtime/pkg/client"
 )
@@ -67,6 +70,15 @@ func CreateAwsIpRangeWithSubnets(ctx context.Context, kcpClient ctrlclient.Clien
 			Id:    ptr.Deref(subnet.SubnetId, ""),
 			Zone:  zone,
 			Range: rng,
+		})
+
+		iprange.Status.State = cloudcontrolv1beta1.StateReady
+		meta.SetStatusCondition(&iprange.Status.Conditions, metav1.Condition{
+			Type:               cloudcontrolv1beta1.ConditionTypeReady,
+			Status:             metav1.ConditionTrue,
+			ObservedGeneration: iprange.Generation,
+			Reason:             cloudcontrolv1beta1.ReasonReady,
+			Message:            cloudcontrolv1beta1.ReasonReady,
 		})
 	}
 

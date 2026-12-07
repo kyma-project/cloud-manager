@@ -5,7 +5,6 @@ import (
 
 	"github.com/kyma-project/cloud-manager/api"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
-	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 )
 
 func removeFinalizer(ctx context.Context, st composed.State) (error, context.Context) {
@@ -16,18 +15,14 @@ func removeFinalizer(ctx context.Context, st composed.State) (error, context.Con
 		return nil, ctx
 	}
 
-	hasFinalizer := controllerutil.ContainsFinalizer(state.ObjAsAwsNfsVolume(), api.CommonFinalizerDeletionHook)
-	if !hasFinalizer {
-		return nil, ctx
-	}
-
-	controllerutil.RemoveFinalizer(state.ObjAsAwsNfsVolume(), api.CommonFinalizerDeletionHook)
-	err := state.UpdateObj(ctx)
+	removed, err := state.PatchObjRemoveFinalizer(ctx, api.CommonFinalizerDeletionHook)
 	if err != nil {
-		return composed.LogErrorAndReturn(err, "Error updating SKR AwsNfsVolume after finalizer removed", composed.StopWithRequeue, ctx)
+		return composed.LogErrorAndReturn(err, "Error patching SKR AwsNfsVolume with finalizer removed", composed.StopWithRequeue, ctx)
 	}
 
-	logger.Info("Finalizer removed")
+	if removed {
+		logger.Info("Finalizer removed")
+	}
 
 	return composed.StopAndForget, ctx
 }

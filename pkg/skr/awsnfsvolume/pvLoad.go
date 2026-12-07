@@ -10,7 +10,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
-func loadVolume(ctx context.Context, st composed.State) (error, context.Context) {
+func pvLoad(ctx context.Context, st composed.State) (error, context.Context) {
 	state := st.(*State)
 
 	vol := &corev1.PersistentVolume{}

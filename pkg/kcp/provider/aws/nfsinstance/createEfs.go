@@ -62,8 +62,8 @@ func createEfs(ctx context.Context, st composed.State) (error, context.Context) 
 		logger.Error(err, "Error creating AWS EFS")
 		return composed.NewStatusPatcherComposed(state.ObjAsNfsInstance()).
 			SetConditions(metav1.Condition{
-				Type:    cloudcontrolv1beta1.ConditionTypeError,
-				Status:  metav1.ConditionTrue,
+				Type:    cloudcontrolv1beta1.ConditionTypeReady,
+				Status:  metav1.ConditionFalse,
 				Reason:  cloudcontrolv1beta1.ReasonFailedCreatingFileSystem,
 				Message: fmt.Sprintf("Failed creating file system: %s", err),
 			}).

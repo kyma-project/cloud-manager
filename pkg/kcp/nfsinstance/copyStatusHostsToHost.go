@@ -2,6 +2,7 @@ package nfsinstance
 
 import (
 	"context"
+
 	"github.com/elliotchance/pie/v2"
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
@@ -12,27 +13,21 @@ func copyStatusHostsToHost(ctx context.Context, st composed.State) (error, conte
 	state := st.(nfsinstancetypes.State)
 
 	if state.ObjAsNfsInstance().Status.Host != "" && state.ObjAsNfsInstance().Status.Path != "" {
-		return nil, nil
+		return nil, ctx
 	}
 
-	changed := false
+	return composed.NewStatusPatcherComposed(state.ObjAsNfsInstance()).
+		MutateStatus(func(obj *cloudcontrolv1beta1.NfsInstance) {
+			if state.Scope().Spec.Provider == cloudcontrolv1beta1.ProviderAws && len(obj.Status.Hosts) > 0 {
+				obj.Status.Host = pie.First(obj.Status.Hosts)
+				obj.Status.Path = "/"
+			} else if state.Scope().Spec.Provider == cloudcontrolv1beta1.ProviderGCP && len(obj.Status.Hosts) > 0 {
+				obj.Status.Host = pie.First(obj.Status.Hosts)
+				obj.Status.Path = obj.Spec.Instance.Gcp.FileShareName
+			}
 
-	if state.Scope().Spec.Provider == cloudcontrolv1beta1.ProviderAws && len(state.ObjAsNfsInstance().Status.Hosts) > 0 {
-		changed = true
-		state.ObjAsNfsInstance().Status.Host = pie.First(state.ObjAsNfsInstance().Status.Hosts)
-		state.ObjAsNfsInstance().Status.Path = "/"
-	} else if state.Scope().Spec.Provider == cloudcontrolv1beta1.ProviderGCP && len(state.ObjAsNfsInstance().Status.Hosts) > 0 {
-		changed = true
-		state.ObjAsNfsInstance().Status.Host = pie.First(state.ObjAsNfsInstance().Status.Hosts)
-		state.ObjAsNfsInstance().Status.Path = state.ObjAsNfsInstance().Spec.Instance.Gcp.FileShareName
-	}
-
-	if !changed {
-		return nil, nil
-	}
-
-	return composed.PatchStatus(state.ObjAsNfsInstance()).
-		ErrorLogMessage("Error patching NfsInstance status after copying hosts to host").
-		SuccessErrorNil().
-		Run(ctx, state)
+		}).
+		OnFailure(composed.Log("Error patching NfsInstance status after copying hosts to host")).
+		OnSuccess(composed.Continue).
+		Run(ctx, state.Cluster().K8sClient())
 }

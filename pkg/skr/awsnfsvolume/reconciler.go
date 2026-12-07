@@ -58,40 +58,50 @@ func (r *reconciler) newAction() composed.Action {
 		"crAwsNfsVolumeMain",
 		feature.LoadFeatureContextFromObj(&cloudresourcesv1beta1.AwsNfsVolume{}),
 		composed.LoadObj,
-		composed.ComposeActions(
-			"crAwsNfsVolumeValidateSpec",
-			validatePersistentVolume, validatePersistentVolumeClaim,
-		),
+
+		statusProcessingOrDeleting,
+
 		defaultiprange.New(),
 
-		loadVolume,
-		sanitizeReleasedVolume,
-		loadPersistentVolumeClaim,
-		addFinalizer,
+		pvLoad,
+		pvValidateOwner,
+
+		pvcLoad,
+		pvcValidateOwner,
+
 		updateId,
-		loadKcpNfsInstance,
-		createKcpNfsInstance,
-		updateStatus,
-		createVolume,
-		createPersistentVolumeClaim,
-		requeueWaitKcpStatus,
-		stopIfNotBeingDeleted,
+		kcpNfsInstanceLoad,
 
-		// this below executes only when marked for deletion
+		sanitizeReleasedVolume,
 
-		removePersistenceVolumeClaimFinalizer,
-		deletePVC,
-		waitPVCDeleted,
+		composed.If(
+			composed.NotMarkedForDeletionPredicate,
+			addFinalizer,
+			kcpNfsInstanceCreate,
+			kcpNfsInstanceWaitReady,
+			pvCreate,
+			pvcCreate,
+			requeueWaitKcpStatus,
+			updateStatus,
+			composed.StopAndForgetAction,
+		),
 
-		removePersistenceVolumeFinalizer,
-		deletePv,
-		waitPvDeleted,
+		composed.If(
+			composed.MarkedForDeletionPredicate,
+			removePersistenceVolumeClaimFinalizer,
+			pvcDelete,
+			waitPVCDeleted,
 
-		deleteKcpNfsInstance,
-		waitKcpNfsInstanceDeleted,
+			removePersistenceVolumeFinalizer,
+			pvDelete,
+			waitPvDeleted,
 
-		removeFinalizer,
+			kcpNfsInstanceDelete,
+			waitKcpNfsInstanceDeleted,
 
-		composed.StopAndForgetAction,
+			removeFinalizer,
+
+			composed.StopAndForgetAction,
+		),
 	)
 }

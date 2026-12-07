@@ -3,7 +3,6 @@ package nfsinstance
 import (
 	"context"
 	"fmt"
-	"time"
 
 	efstypes "github.com/aws/aws-sdk-go-v2/service/efs/types"
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
@@ -92,15 +91,15 @@ func loadEfs(ctx context.Context, st composed.State) (error, context.Context) {
 			)
 			return composed.NewStatusPatcherComposed(state.ObjAsNfsInstance()).
 				SetConditions(metav1.Condition{
-					Type:    cloudcontrolv1beta1.ConditionTypeError,
-					Status:  metav1.ConditionTrue,
+					Type:    cloudcontrolv1beta1.ConditionTypeReady,
+					Status:  metav1.ConditionFalse,
 					Reason:  cloudcontrolv1beta1.ReasonMultipleFileSystems,
 					Message: fmt.Sprintf("Multiple file systems match this NfsInstance: %v", ids),
 				}).
-				OnSuccess(composed.RequeueAfter(time.Hour)).
+				OnSuccess(composed.RequeueAfter(util.Timing.T300000ms())).
 				OnFailure(
 					composed.Log("Error patching NfsInstance status with multiple file systems error"),
-					composed.RequeueAfter(time.Hour),
+					composed.RequeueAfter(util.Timing.T300000ms()),
 				).
 				Run(ctx, state.Cluster().K8sClient())
 		}
