@@ -18,9 +18,8 @@ import (
 
 func ipRangeLoad(ctx context.Context, st composed.State) (error, context.Context) {
 	state := st.(nfsinstancetypes.State)
-	logger := composed.LoggerFromCtx(ctx)
 
-	logger = composed.LoggerFromCtx(ctx).WithValues(
+	logger := composed.LoggerFromCtx(ctx).WithValues(
 		"ipRange", fmt.Sprintf("%s/%s", state.Obj().GetNamespace(), state.ObjAsNfsInstance().Spec.IpRange.Name),
 	)
 	ctx = composed.LoggerIntoCtx(ctx, logger)
