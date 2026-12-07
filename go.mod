@@ -53,7 +53,7 @@ require (
 	github.com/fatih/color v1.19.0
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/gardener/gardener v1.155.2
-	github.com/gardener/gardener-extension-provider-alicloud v1.75.0
+	github.com/gardener/gardener-extension-provider-alicloud v1.76.0
 	github.com/gardener/gardener-extension-provider-aws v1.76.2
 	github.com/gardener/gardener-extension-provider-azure v1.66.0
 	github.com/gardener/gardener-extension-provider-gcp v1.58.2

@@ -352,8 +352,8 @@ github.com/gardener/etcd-druid/api v0.39.2 h1:zP4WQdrhh09YGjamoBqss8gmjyT6c1BGwN
 github.com/gardener/etcd-druid/api v0.39.2/go.mod h1:HsqEM/h4XuxPC4cFDm20V9TPAUqv0tjtnzds/nZ5p7Y=
 github.com/gardener/gardener v1.155.2 h1:KHfN1aCQDP4Qgsz5Yy7Fjl2CvQHt7HJw1Y74BHIUD00=
 github.com/gardener/gardener v1.155.2/go.mod h1:3Iym9wdjTE5EDPQrnJnkmulDxcNk28WnnzhPk3Jpe44=
-github.com/gardener/gardener-extension-provider-alicloud v1.75.0 h1:2rE4Nn7K42mo4Lp6s4REWDB+e760IB8Tr+6/f5MeBWA=
-github.com/gardener/gardener-extension-provider-alicloud v1.75.0/go.mod h1:ZPXPfYNv7Z9CFXKhdgjGj4BwRvWHJa5j33kxU77SI7Q=
+github.com/gardener/gardener-extension-provider-alicloud v1.76.0 h1:5k4wscXxPciaLmtsQ+X2bYzWFBdJCXOmvpO96y1Hap8=
+github.com/gardener/gardener-extension-provider-alicloud v1.76.0/go.mod h1:94Cveqq/AekkU9GDS+L08jLHzs1yVwLdI+iGDm/KG2Q=
 github.com/gardener/gardener-extension-provider-aws v1.76.2 h1:xw07VF60Z0BJ2Mu1QfYrYhcGHwBYSj5NPIIyvp2hdzE=
 github.com/gardener/gardener-extension-provider-aws v1.76.2/go.mod h1:skUtPDGWTr8ehV44wo/13oKJ+OxRu1EPOrdVHaCOY+g=
 github.com/gardener/gardener-extension-provider-azure v1.66.0 h1:eoSrdGsIbNy8sU6atQhrf5wQEUDazIX6dkILgaBOs0g=
