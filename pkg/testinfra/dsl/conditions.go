@@ -130,6 +130,26 @@ func HavingConditionTrue(conditionType string) ObjAssertion {
 	}
 }
 
+func HavingConditionFalse(conditionType string) ObjAssertion {
+	return func(obj client.Object) error {
+		if x, ok := obj.(composed.ObjWithConditions); ok {
+			cond := meta.FindStatusCondition(*x.Conditions(), conditionType)
+			if cond == nil || cond.Status != metav1.ConditionFalse {
+				return fmt.Errorf(
+					"expected object %T %s/%s to have status condition %s false, but following conditions found: %v",
+					obj,
+					obj.GetNamespace(), obj.GetName(),
+					conditionType,
+					pie.Map(*x.Conditions(), func(c metav1.Condition) string {
+						return fmt.Sprintf("%s:%s:%s", c.Type, c.Status, c.Reason)
+					}),
+				)
+			}
+		}
+		return nil
+	}
+}
+
 func HavingConditionReasonTrue(conditionType, reason string) ObjAssertion {
 	return func(obj client.Object) error {
 		if x, ok := obj.(composed.ObjWithConditions); ok {

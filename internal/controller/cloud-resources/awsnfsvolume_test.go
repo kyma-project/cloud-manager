@@ -5,6 +5,7 @@ import (
 
 	"github.com/kyma-project/cloud-manager/api"
 	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
@@ -103,7 +104,7 @@ var _ = Describe("Feature: SKR AwsNfsVolume", func() {
 					awsNfsVolume,
 					NewObjActions(),
 					HavingFieldSet("status", "id"),
-					HavingFieldValue(cloudresourcesv1beta1.StateCreating, "status", "state"),
+					HavingFieldValue(cloudresourcesv1beta1.StateProcessing, "status", "state"),
 				).
 				Should(Succeed(), "expected SKR AwsNfsVolume to get status.id")
 
@@ -118,31 +119,82 @@ var _ = Describe("Feature: SKR AwsNfsVolume", func() {
 				).
 				Should(Succeed())
 
-			By("And has label cloud-manager.kyma-project.io/kymaName")
+			Eventually(Update).
+				WithArguments(infra.Ctx(), infra.KCP().Client(), kcpNfsInstance, AddFinalizer(api.CommonFinalizerDeletionHook)).
+				Should(Succeed(), "failed adding finalizer on KCP NfsInstance")
+		})
+
+		By("And has label cloud-manager.kyma-project.io/kymaName", func() {
 			Expect(kcpNfsInstance.Labels[cloudcontrolv1beta1.LabelKymaName]).To(Equal(skrKymaRef.Name))
+		})
 
-			By("And has label cloud-manager.kyma-project.io/remoteName")
+		By("And has label cloud-manager.kyma-project.io/remoteName", func() {
 			Expect(kcpNfsInstance.Labels[cloudcontrolv1beta1.LabelRemoteName]).To(Equal(awsNfsVolume.Name))
+		})
 
-			By("And has label cloud-manager.kyma-project.io/remoteNamespace")
+		By("And has label cloud-manager.kyma-project.io/remoteNamespace", func() {
 			Expect(kcpNfsInstance.Labels[cloudcontrolv1beta1.LabelRemoteNamespace]).To(Equal(awsNfsVolume.Namespace))
+		})
 
-			By("And has spec.scope.name equal to SKR Cluster kyma name")
+		By("And has spec.scope.name equal to SKR Cluster kyma name", func() {
 			Expect(kcpNfsInstance.Spec.Scope.Name).To(Equal(skrKymaRef.Name))
+		})
 
-			By("And has spec.remoteRef matching to to SKR IpRange")
+		By("And has spec.remoteRef matching to to SKR IpRange", func() {
 			Expect(kcpNfsInstance.Spec.RemoteRef.Namespace).To(Equal(awsNfsVolume.Namespace))
 			Expect(kcpNfsInstance.Spec.RemoteRef.Name).To(Equal(awsNfsVolume.Name))
+		})
 
-			By("And has spec.instance.aws equal to SKR AwsNfsVolume.spec values")
+		By("And has spec.instance.aws equal to SKR AwsNfsVolume.spec values", func() {
 			Expect(string(kcpNfsInstance.Spec.Instance.Aws.Throughput)).To(Equal(string(awsNfsVolume.Spec.Throughput)))
 			Expect(string(kcpNfsInstance.Spec.Instance.Aws.PerformanceMode)).To(Equal(string(awsNfsVolume.Spec.PerformanceMode)))
+		})
 
-			By("And has spec.ipRange.name equal to SKR IpRange.status.id")
+		By("And has spec.ipRange.name equal to SKR IpRange.status.id", func() {
 			Expect(kcpNfsInstance.Spec.IpRange.Name).To(Equal(skrIpRange.Status.Id))
 		})
 
+		// KCP Error
+
+		By("When KCP NfsInstance has Error condition", func() {
+			Eventually(UpdateStatus).
+				WithArguments(
+					infra.Ctx(),
+					infra.KCP().Client(),
+					kcpNfsInstance,
+					WithConditions(metav1.Condition{
+						Type:               cloudcontrolv1beta1.ConditionTypeReady,
+						Status:             metav1.ConditionFalse,
+						ObservedGeneration: kcpNfsInstance.Generation,
+						Reason:             cloudcontrolv1beta1.ReasonError,
+						Message:            "some error message",
+					}),
+					WithNfsInstanceStatusCapacity(resource.MustParse("12Ki")),
+				).
+				Should(Succeed())
+		})
+
+		By("Then SKR AwsNfsVolume has Error condition", func() {
+			Eventually(LoadAndCheck).
+				WithArguments(
+					infra.Ctx(),
+					infra.SKR().Client(),
+					awsNfsVolume,
+					NewObjActions(),
+					HavingConditionFalse(cloudresourcesv1beta1.ConditionTypeReady),
+				).
+				Should(Succeed())
+			readyCond := meta.FindStatusCondition(awsNfsVolume.Status.Conditions, cloudresourcesv1beta1.ConditionTypeReady)
+			Expect(readyCond).ToNot(BeNil())
+			Expect(readyCond.Status).To(Equal(metav1.ConditionFalse))
+			Expect(readyCond.Reason).To(Equal(cloudcontrolv1beta1.ReasonError))
+			Expect(readyCond.Message).To(Equal("some error message"))
+		})
+
+		// KCP Ready
+
 		By("When KCP NfsInstance has Ready condition", func() {
+			kcpNfsInstance.Status.Conditions = nil
 			Eventually(UpdateStatus).
 				WithArguments(
 					infra.Ctx(),
@@ -163,10 +215,12 @@ var _ = Describe("Feature: SKR AwsNfsVolume", func() {
 					awsNfsVolume,
 					NewObjActions(),
 					HavingConditionTrue(cloudresourcesv1beta1.ConditionTypeReady),
+					NotHavingConditionTrue(cloudresourcesv1beta1.ConditionTypeError),
 					HavingFieldValue(cloudresourcesv1beta1.StateReady, "status", "state"),
 				).
 				Should(Succeed())
 		})
+
 		By("And Then SKR AwsNfsVolume status.capacity match nfsInstance status.capacity", func() {
 			Expect(awsNfsVolume.Status.Capacity.Equal(kcpNfsInstance.Status.Capacity)).To(BeTrue(), "Expected AwsNfsVolume capacity %s to match NfsInstance capacity %s", awsNfsVolume.Status.Capacity.String(), kcpNfsInstance.Status.Capacity.String())
 			Expect(awsNfsVolume.Status.Capacity).To(BeComparableTo(kcpNfsInstance.Status.Capacity),
@@ -175,6 +229,7 @@ var _ = Describe("Feature: SKR AwsNfsVolume", func() {
 		})
 
 		pv := &corev1.PersistentVolume{}
+
 		By("And Then SKR PersistentVolume is created", func() {
 			Eventually(LoadAndCheck).
 				WithArguments(
@@ -186,26 +241,32 @@ var _ = Describe("Feature: SKR AwsNfsVolume", func() {
 					),
 				).
 				Should(Succeed())
+		})
 
-			By("And it has defined cloud-manager default labels")
+		By("And it has defined cloud-manager default labels", func() {
 			Expect(pv.Labels[util.WellKnownK8sLabelComponent]).ToNot(BeNil())
 			Expect(pv.Labels[util.WellKnownK8sLabelPartOf]).ToNot(BeNil())
 			Expect(pv.Labels[util.WellKnownK8sLabelManagedBy]).ToNot(BeNil())
+		})
 
-			By("And it has user defined custom labels")
+		By("And it has user defined custom labels", func() {
 			for k, v := range pvLabels {
 				Expect(pv.Labels).To(HaveKeyWithValue(k, v), fmt.Sprintf("expected PV to have label %s=%s", k, v))
 			}
-			By("And it has user defined custom annotations")
+		})
+
+		By("And it has user defined custom annotations", func() {
 			for k, v := range pvAnnotations {
 				Expect(pv.Annotations).To(HaveKeyWithValue(k, v), fmt.Sprintf("expected PV to have annotation %s=%s", k, v))
 			}
+		})
 
-			By("And it has defined cloud-manager finalizer")
+		By("And it has defined cloud-manager finalizer", func() {
 			Expect(pv.Finalizers).To(ContainElement(api.CommonFinalizerDeletionHook))
 		})
 
 		pvc := &corev1.PersistentVolumeClaim{}
+
 		By("And Then SKR PersistentVolumeClaim is created", func() {
 			Eventually(LoadAndCheck).
 				WithArguments(
@@ -218,169 +279,39 @@ var _ = Describe("Feature: SKR AwsNfsVolume", func() {
 					),
 				).
 				Should(Succeed())
+		})
 
-			By("And its .spec.volumeName is PV name")
+		By("And its .spec.volumeName is PV name", func() {
 			Expect(pvc.Spec.VolumeName).To(Equal(pvName))
+		})
 
-			By("And it has defined cloud-manager default labels")
+		By("And it has defined cloud-manager default labels", func() {
 			Expect(pv.Labels[util.WellKnownK8sLabelComponent]).ToNot(BeNil())
 			Expect(pv.Labels[util.WellKnownK8sLabelPartOf]).ToNot(BeNil())
 			Expect(pv.Labels[util.WellKnownK8sLabelManagedBy]).ToNot(BeNil())
+		})
 
-			By("And it has defined custom label for capacity")
+		By("And it has defined custom label for capacity", func() {
 			Expect(pvc.Labels[cloudresourcesv1beta1.LabelStorageCapacity]).To(Equal(awsNfsVolumeCapacity))
+		})
 
-			By("And it has user defined custom labels")
+		By("And it has user defined custom labels", func() {
 			for k, v := range pvcLabels {
 				Expect(pvc.Labels).To(HaveKeyWithValue(k, v), fmt.Sprintf("expected PVC to have label %s=%s", k, v))
 			}
-			By("And it has user defined custom annotations")
+		})
+
+		By("And it has user defined custom annotations", func() {
 			for k, v := range pvcAnnotations {
 				Expect(pvc.Annotations).To(HaveKeyWithValue(k, v), fmt.Sprintf("expected PVC to have annotation %s=%s", k, v))
 			}
+		})
 
-			By("And it has defined cloud-manager finalizer")
+		By("And it has defined cloud-manager finalizer", func() {
 			Expect(pv.Finalizers).To(ContainElement(api.CommonFinalizerDeletionHook))
 		})
 
-		// CleanUp
-		Eventually(Delete).
-			WithArguments(infra.Ctx(), infra.SKR().Client(), awsNfsVolume).
-			Should(Succeed())
-		Eventually(Delete).
-			WithArguments(infra.Ctx(), infra.SKR().Client(), skrIpRange).
-			Should(Succeed())
-	})
-
-	It("Scenario: SKR AwsNfsVolume is deleted", func() {
-
-		skrIpRangeName := "aws-nfs-iprange-2"
-		skrIpRange := &cloudresourcesv1beta1.IpRange{}
-		skrIpRangeId := "034fd495-3222-465c-8dc9-4617f7ff0013"
-
-		By("And Given SKR IpRange exists", func() {
-			// tell skriprange reconciler to ignore this SKR IpRange
-			skriprange.Ignore.AddName(skrIpRangeName)
-
-			Eventually(CreateSkrIpRange).
-				WithArguments(
-					infra.Ctx(), infra.SKR().Client(), skrIpRange,
-					WithName(skrIpRangeName),
-				).
-				Should(Succeed())
-		})
-		By("And Given SKR IpRange has Ready condition", func() {
-			Eventually(UpdateStatus).
-				WithArguments(
-					infra.Ctx(), infra.SKR().Client(), skrIpRange,
-					WithSkrIpRangeStatusCidr(skrIpRange.Spec.Cidr),
-					WithSkrIpRangeStatusId(skrIpRangeId),
-					WithConditions(SkrReadyCondition()),
-				).
-				Should(Succeed())
-		})
-
-		awsNfsVolumeName := "aws-nfs-volume-2"
-		awsNfsVolume := &cloudresourcesv1beta1.AwsNfsVolume{}
-		awsNfsVolumeCapacity := "100G"
-
-		By("And Given AwsNfsVolume is created", func() {
-			Eventually(CreateAwsNfsVolume).
-				WithArguments(
-					infra.Ctx(), infra.SKR().Client(), awsNfsVolume,
-					WithName(awsNfsVolumeName),
-					WithIpRange(skrIpRange.Name),
-					WithAwsNfsVolumeCapacity(awsNfsVolumeCapacity),
-				).
-				Should(Succeed())
-		})
-
-		kcpNfsInstance := &cloudcontrolv1beta1.NfsInstance{}
-
-		By("And Given KCP NfsInstance is created", func() {
-			// load SKR AwsNfsVolume to get ID
-			Eventually(LoadAndCheck).
-				WithArguments(
-					infra.Ctx(),
-					infra.SKR().Client(),
-					awsNfsVolume,
-					NewObjActions(),
-					HavingFieldSet("status", "id"),
-					HavingFieldValue(cloudresourcesv1beta1.StateCreating, "status", "state"),
-				).
-				Should(Succeed(), "expected SKR AwsNfsVolume to get status.id")
-
-			Eventually(LoadAndCheck).
-				WithArguments(
-					infra.Ctx(),
-					infra.KCP().Client(),
-					kcpNfsInstance,
-					NewObjActions(
-						WithName(awsNfsVolume.Status.Id),
-					),
-				).
-				Should(Succeed(), "expected KCP AwsNfsInstance to be created, but it was not")
-
-			Eventually(Update).
-				WithArguments(infra.Ctx(), infra.KCP().Client(), kcpNfsInstance, AddFinalizer(api.CommonFinalizerDeletionHook)).
-				Should(Succeed(), "failed adding finalizer on KCP NfsInstance")
-		})
-
-		By("And Given KCP NfsInstance has Ready condition", func() {
-			Eventually(UpdateStatus).
-				WithArguments(
-					infra.Ctx(),
-					infra.KCP().Client(),
-					kcpNfsInstance,
-					WithNfsInstanceStatusHost(""),
-					WithConditions(KcpReadyCondition()),
-				).
-				Should(Succeed(), "failed setting KCP NfsInstance Ready condition")
-		})
-
-		By("And Given SKR AwsNfsVolume has Ready condition", func() {
-			Eventually(LoadAndCheck).
-				WithArguments(
-					infra.Ctx(),
-					infra.SKR().Client(),
-					awsNfsVolume,
-					NewObjActions(),
-					HavingConditionTrue(cloudresourcesv1beta1.ConditionTypeReady),
-					HavingFieldValue(cloudresourcesv1beta1.StateReady, "status", "state"),
-				).
-				Should(Succeed(), "expected AwsNfsVolume to exist and have Ready condition")
-		})
-
-		pv := &corev1.PersistentVolume{}
-		By("And Given SKR PersistentVolume is created", func() {
-			Eventually(LoadAndCheck).
-				WithArguments(
-					infra.Ctx(),
-					infra.SKR().Client(),
-					pv,
-					NewObjActions(
-						WithName(awsNfsVolume.Status.Id),
-					),
-				).
-				Should(Succeed(), "failed creating PV")
-		})
-
-		pvc := &corev1.PersistentVolumeClaim{}
-		By("And Given SKR PersistentVolumeClaim is created", func() {
-			Eventually(LoadAndCheck).
-				WithArguments(
-					infra.Ctx(),
-					infra.SKR().Client(),
-					pvc,
-					NewObjActions(
-						WithName(awsNfsVolume.Name),
-						WithNamespace(awsNfsVolume.Namespace),
-					),
-				).
-				Should(Succeed())
-		})
-
-		// DELETE START HERE
+		// DELETE -----------------------------------------
 
 		By("When AwsNfsVolume is deleted", func() {
 			Eventually(Delete).
@@ -395,10 +326,14 @@ var _ = Describe("Feature: SKR AwsNfsVolume", func() {
 					infra.SKR().Client(),
 					awsNfsVolume,
 					NewObjActions(),
-					HavingConditionTrue(cloudresourcesv1beta1.ConditionTypeReady),
 					HavingFieldValue(cloudresourcesv1beta1.StateDeleting, "status", "state"),
 				).
 				Should(Succeed(), "expected AwsNfsVolume to have Deleting state")
+
+			readyCond := meta.FindStatusCondition(awsNfsVolume.Status.Conditions, cloudresourcesv1beta1.ConditionTypeReady)
+			Expect(readyCond).ToNot(BeNil())
+			Expect(readyCond.Status).To(Equal(metav1.ConditionFalse))
+			Expect(readyCond.Reason).To(Equal(cloudresourcesv1beta1.ReasonDeleting))
 		})
 
 		By("Then SKR PersistentVolumeClaim is deleted", func() {
@@ -431,10 +366,14 @@ var _ = Describe("Feature: SKR AwsNfsVolume", func() {
 				Should(Succeed(), "expected AwsNfsVolume not to exist")
 		})
 
-		// CleanUp
-		Eventually(Delete).
-			WithArguments(infra.Ctx(), infra.SKR().Client(), skrIpRange).
-			Should(Succeed())
+		// CleanUp -----------------------
+
+		By("// cleanup: Delete IpRange", func() {
+			Expect(Delete(infra.Ctx(), infra.SKR().Client(), skrIpRange)).To(Succeed())
+			Eventually(IsDeleted).
+				WithArguments(infra.Ctx(), infra.SKR().Client(), skrIpRange).
+				Should(Succeed())
+		})
 	})
 
 	It("Scenario: SKR AwsNfsVolume is created with empty IpRange when default IpRange does not exist", func() {
@@ -506,7 +445,7 @@ var _ = Describe("Feature: SKR AwsNfsVolume", func() {
 					awsNfsVolume,
 					NewObjActions(),
 					HavingFieldSet("status", "id"),
-					HavingFieldValue(cloudresourcesv1beta1.StateCreating, "status", "state"),
+					HavingFieldValue(cloudresourcesv1beta1.StateProcessing, "status", "state"),
 				).
 				Should(Succeed(), "expected SKR AwsNfsVolume to get status.id and status creating")
 
@@ -648,7 +587,7 @@ var _ = Describe("Feature: SKR AwsNfsVolume", func() {
 					awsNfsVolume,
 					NewObjActions(),
 					HavingFieldSet("status", "id"),
-					HavingFieldValue(cloudresourcesv1beta1.StateCreating, "status", "state"),
+					HavingFieldValue(cloudresourcesv1beta1.StateProcessing, "status", "state"),
 				).
 				Should(Succeed(), "expected SKR AwsNfsVolume to get status.id and status creating")
 

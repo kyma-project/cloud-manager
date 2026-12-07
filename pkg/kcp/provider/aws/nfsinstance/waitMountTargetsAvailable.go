@@ -8,6 +8,7 @@ import (
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
 	"github.com/kyma-project/cloud-manager/pkg/util"
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/utils/ptr"
 )
@@ -44,24 +45,26 @@ func waitMountTargetsAvailable(ctx context.Context, st composed.State) (error, c
 		switch outcome {
 
 		case util.Ignore:
-			lll.Info("Ignoring mount target")
 			continue
 
 		case util.Delay:
-			lll.Info("Waiting for mount target to be available")
 			return composed.StopWithRequeueDelay(util.Timing.T10000ms()), ctx
 
 		case util.Error:
-			lll.Info("Mount target in error state")
-			return composed.UpdateStatus(state.ObjAsNfsInstance()).
-				SetExclusiveConditions(metav1.Condition{
-					Type:    cloudcontrolv1beta1.ConditionTypeError,
-					Status:  metav1.ConditionTrue,
-					Reason:  cloudcontrolv1beta1.ReasonUnknown,
-					Message: fmt.Sprintf("Mount target %s/%s in error state", ptr.Deref(mt.MountTargetId, ""), ptr.Deref(mt.AvailabilityZoneName, "")),
+			return composed.NewStatusPatcherComposed(state.ObjAsNfsInstance()).
+				MutateStatus(func(obj *cloudcontrolv1beta1.NfsInstance) {
+					meta.SetStatusCondition(&obj.Status.Conditions, metav1.Condition{
+						Type:               cloudcontrolv1beta1.ConditionTypeReady,
+						Status:             metav1.ConditionFalse,
+						ObservedGeneration: obj.Generation,
+						LastTransitionTime: metav1.Time{},
+						Reason:             cloudcontrolv1beta1.ReasonCloudProviderError,
+						Message:            fmt.Sprintf("Mount target %s/%s in error state", ptr.Deref(mt.MountTargetId, ""), ptr.Deref(mt.AvailabilityZoneName, "")),
+					})
 				}).
-				SuccessError(composed.StopAndForget).
-				Run(ctx, state)
+				OnSuccess(composed.RequeueAfter(util.Timing.T300000ms())).
+				OnStatusChanged(composed.Log("Mount target in error state")).
+				Run(composed.LoggerIntoCtx(ctx, lll), state.Cluster().K8sClient())
 
 		case util.Act:
 			// it's available

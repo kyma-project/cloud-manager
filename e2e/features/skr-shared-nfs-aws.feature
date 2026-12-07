@@ -20,8 +20,11 @@ Feature: AWS NfsVolume feature
       """
 
     Then eventually "findConditionTrue(vol, 'Ready')" is ok, unless:
-      | findConditionTrue(vol, 'Error') |
-      | #timeout=20m                    |
+      | findConditionTrue(vol, 'Error')                   |
+      | findCondition(vol, 'Ready', 'Error')              |
+      | findCondition(vol, 'Ready', 'Failure')            |
+      | findCondition(vol, 'Ready', 'ConfigurationError') |
+      | #timeout=20m                                      |
 
     And "vol.status.state == 'Ready'" is ok
     And eventually "pv.status.phase == 'Bound'" is ok

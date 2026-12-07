@@ -9,7 +9,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
-func loadPersistentVolumeClaim(ctx context.Context, st composed.State) (error, context.Context) {
+func pvcLoad(ctx context.Context, st composed.State) (error, context.Context) {
 	state := st.(*State)
 
 	pvc := &corev1.PersistentVolumeClaim{}

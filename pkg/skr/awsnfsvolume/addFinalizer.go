@@ -5,7 +5,6 @@ import (
 
 	"github.com/kyma-project/cloud-manager/api"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
-	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 )
 
 func addFinalizer(ctx context.Context, st composed.State) (error, context.Context) {
@@ -16,18 +15,14 @@ func addFinalizer(ctx context.Context, st composed.State) (error, context.Contex
 		return nil, ctx
 	}
 
-	added := controllerutil.AddFinalizer(state.Obj(), api.CommonFinalizerDeletionHook)
-	if !added {
-		// finalizer already added
-		return nil, ctx
-	}
-
-	err := state.UpdateObj(ctx)
+	added, err := state.PatchObjAddFinalizer(ctx, api.CommonFinalizerDeletionHook)
 	if err != nil {
-		return composed.LogErrorAndReturn(err, "Error saving AwsNfsVolume after finalizer added", composed.StopWithRequeue, ctx)
+		return composed.LogErrorAndReturn(err, "Error patching AwsNfsVolume with finalizer added", composed.StopWithRequeue, ctx)
 	}
 
-	logger.Info("Added finalizer to SKR IpRange, requeue")
+	if added {
+		logger.Info("Added finalizer to SKR IpRange, requeue")
+	}
 
-	return composed.StopWithRequeue, ctx
+	return nil, ctx
 }

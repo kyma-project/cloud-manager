@@ -11,7 +11,7 @@ import (
 	"k8s.io/utils/ptr"
 )
 
-func createPersistentVolumeClaim(ctx context.Context, st composed.State) (error, context.Context) {
+func pvcCreate(ctx context.Context, st composed.State) (error, context.Context) {
 	state := st.(*State)
 	logger := composed.LoggerFromCtx(ctx)
 
