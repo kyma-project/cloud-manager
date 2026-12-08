@@ -1,4 +1,4 @@
-- source: status.state
+- source: "status.conditions[type = 'Ready'].reason"
   name: status.state
   sort: true
 - source: status.providerId

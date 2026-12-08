@@ -18,9 +18,6 @@ data:
           source: status
           children:
             - widget: Labels
-              source: state
-              name: status.state
-            - widget: Labels
               source: providerId
               name: status.providerId
             - widget: ConditionList
@@ -50,7 +47,7 @@ data:
     description: >-
         Manage TLS certificates for secure communications
   list: |
-    - source: status.state
+    - source: "status.conditions[type = 'Ready'].reason"
       name: status.state
       sort: true
     - source: status.providerId

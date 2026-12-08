@@ -17,7 +17,7 @@ data:
             - widget: Labels
               source: providerId
               name: status.providerId
-            - widget: Conditions
+            - widget: ConditionList
               source: conditions
               name: status.conditions
   form: |
@@ -38,11 +38,15 @@ data:
     description: >-
         Web Application Firewall (WAF) policies for protecting web applications
   list: |
+    - source: "status.conditions[type = 'Ready'].reason"
+      name: status.state
+      sort: true
     - source: status.providerId
       name: status.providerId
   translations: |
     en:
       spec.payload: Provider policy payload
+      status.state: State
       status.providerId: Provider ID
       status.conditions: Status Conditions
       configuration: Configuration

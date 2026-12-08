@@ -92,6 +92,7 @@ type WafPolicyStatus struct {
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Cluster,categories={kyma-cloud-manager}
 // +kubebuilder:printcolumn:name="State",type="string",JSONPath=".status.conditions[?(@.type=='Ready')].reason"
+// +kubebuilder:printcolumn:name="ProviderID",type="string",JSONPath=".status.providerId"
 // +kubebuilder:printcolumn:name="Age",type="date",JSONPath=".metadata.creationTimestamp"
 
 // WafPolicy is the Schema for the wafpolicies API
@@ -211,6 +212,13 @@ func (in *WafPolicy) SpecificToFeature() featuretypes.FeatureName {
 
 func (in *WafPolicy) SpecificToProviders() []string {
 	return []string{"aws"}
+}
+
+func (in *WafPolicy) IsAvailable() bool {
+	readyCondition := meta.FindStatusCondition(in.Status.Conditions, ConditionTypeReady)
+	return readyCondition != nil &&
+		readyCondition.Status == metav1.ConditionTrue &&
+		readyCondition.Reason == ReasonAvailable
 }
 
 func (in *WafPolicy) State() string {

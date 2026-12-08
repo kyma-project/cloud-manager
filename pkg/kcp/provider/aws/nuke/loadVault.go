@@ -23,5 +23,5 @@ func loadVault(ctx context.Context, st composed.State) (error, context.Context) 
 			state.vault = &vault
 		}
 	}
-	return nil, nil
+	return nil, ctx
 }

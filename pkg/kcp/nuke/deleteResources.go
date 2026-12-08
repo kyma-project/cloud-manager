@@ -2,6 +2,7 @@ package nuke
 
 import (
 	"context"
+
 	"github.com/kyma-project/cloud-manager/pkg/composed"
 )
 
@@ -27,5 +28,5 @@ func deleteResources(ctx context.Context, st composed.State) (error, context.Con
 		}
 	}
 
-	return nil, nil
+	return nil, ctx
 }
