@@ -77,7 +77,7 @@ func (r *nfsInstanceReconciler) newAction() composed.Action {
 			return composed.ComposeActions(
 				"nfsInstanceCommon",
 				// common NfsInstance common actions here
-				loadIpRange,
+				ipRangeLoad,
 				copyStatusHostsToHost,
 				// and now branch to provider specific flow
 				composed.BuildSwitchAction(

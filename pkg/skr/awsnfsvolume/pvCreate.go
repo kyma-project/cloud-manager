@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"github.com/kyma-project/cloud-manager/api"
+	"github.com/kyma-project/cloud-manager/pkg/util"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
@@ -11,7 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 )
 
-func createVolume(ctx context.Context, st composed.State) (error, context.Context) {
+func pvCreate(ctx context.Context, st composed.State) (error, context.Context) {
 	state := st.(*State)
 	logger := composed.LoggerFromCtx(ctx)
 
@@ -51,8 +53,12 @@ func createVolume(ctx context.Context, st composed.State) (error, context.Contex
 		},
 	}
 	err := state.Cluster().K8sClient().Create(ctx, pv)
+
+	if apierrors.IsAlreadyExists(err) {
+		return composed.StopWithRequeueDelay(util.Timing.T100ms()), ctx
+	}
 	if err != nil {
-		return composed.LogErrorAndReturn(err, "Error creating PV for AwsNfsVolume", composed.StopWithRequeue, ctx)
+		return composed.LogErrorAndReturn(err, "Error creating PV for AwsNfsVolume", composed.StopWithRequeueDelay(util.Timing.T100ms()), ctx)
 	}
 
 	logger.Info("PV for AwsNfsVolume created")

@@ -7,6 +7,7 @@ import (
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
 	"github.com/kyma-project/cloud-manager/pkg/util"
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -23,20 +24,20 @@ func waitEfsDeleted(ctx context.Context, st composed.State) (error, context.Cont
 	}
 
 	if state.efs.LifeCycleState == efstypes.LifeCycleStateError {
-		return composed.UpdateStatus(state.ObjAsNfsInstance()).
-			SetExclusiveConditions(metav1.Condition{
-				Type:    cloudcontrolv1beta1.ConditionTypeError,
-				Status:  metav1.ConditionTrue,
-				Reason:  cloudcontrolv1beta1.ReasonUnknown,
-				Message: "EFS in error state",
+		return composed.NewStatusPatcherComposed(state.ObjAsNfsInstance()).
+			MutateStatus(func(obj *cloudcontrolv1beta1.NfsInstance) {
+				meta.SetStatusCondition(&obj.Status.Conditions, metav1.Condition{
+					Type:               cloudcontrolv1beta1.ConditionTypeReady,
+					Status:             metav1.ConditionFalse,
+					ObservedGeneration: obj.Generation,
+					Reason:             cloudcontrolv1beta1.ReasonCloudProviderError,
+					Message:            "EFS in error state",
+				})
 			}).
-			SuccessError(composed.StopAndForget).
-			Run(ctx, st)
+			OnSuccess(composed.RequeueAfter(util.Timing.T300000ms())).
+			OnStatusChanged(composed.Log("EFS in error state while deleting")).
+			Run(ctx, state.Cluster().K8sClient())
 	}
-
-	logger.
-		WithValues("lifeCycleState", state.efs.LifeCycleState).
-		Info("Waiting EFS gets deleted")
 
 	return composed.StopWithRequeueDelay(util.Timing.T10000ms()), ctx
 }

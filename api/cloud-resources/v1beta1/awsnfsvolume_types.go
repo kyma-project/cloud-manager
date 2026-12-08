@@ -19,6 +19,7 @@ package v1beta1
 import (
 	"github.com/elliotchance/pie/v2"
 	featuretypes "github.com/kyma-project/cloud-manager/pkg/feature/types"
+	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -112,6 +113,22 @@ type AwsNfsVolume struct {
 
 func (in *AwsNfsVolume) Conditions() *[]metav1.Condition {
 	return &in.Status.Conditions
+}
+
+func (in *AwsNfsVolume) ObservedGeneration() int64 {
+	readyCondition := meta.FindStatusCondition(in.Status.Conditions, ConditionTypeReady)
+	if readyCondition == nil {
+		return 0
+	}
+	return readyCondition.ObservedGeneration
+}
+
+func (in *AwsNfsVolume) SetObservedGeneration(int64) {
+	// ObservedGeneration is managed through the Ready condition
+}
+
+func (in *AwsNfsVolume) GetStatus() any {
+	return &in.Status
 }
 
 func (in *AwsNfsVolume) GetObjectMeta() *metav1.ObjectMeta {

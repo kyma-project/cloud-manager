@@ -7,9 +7,12 @@ import (
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
 	"github.com/kyma-project/cloud-manager/pkg/common"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
+	"github.com/kyma-project/cloud-manager/pkg/util"
+	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-func createKcpNfsInstance(ctx context.Context, st composed.State) (error, context.Context) {
+func kcpNfsInstanceCreate(ctx context.Context, st composed.State) (error, context.Context) {
 	state := st.(*State)
 	logger := composed.LoggerFromCtx(ctx)
 
@@ -54,16 +57,21 @@ func createKcpNfsInstance(ctx context.Context, st composed.State) (error, contex
 
 	err := state.KcpCluster.K8sClient().Create(ctx, state.KcpNfsInstance)
 	if err != nil {
-		return composed.LogErrorAndReturn(err, "Error creating KCP NfsInstance", composed.StopWithRequeue, ctx)
+		logger.Error(err, "Error creating KCP NfsInstance for AwsNfsVolume")
+		return composed.NewStatusPatcherComposed(state.ObjAsAwsNfsVolume()).
+			MutateStatus(func(obj *cloudresourcesv1beta1.AwsNfsVolume) {
+				obj.Status.State = cloudresourcesv1beta1.StateError
+				meta.SetStatusCondition(&obj.Status.Conditions, metav1.Condition{
+					Type:               cloudresourcesv1beta1.ConditionTypeReady,
+					Status:             metav1.ConditionFalse,
+					ObservedGeneration: obj.Generation,
+					Reason:             cloudresourcesv1beta1.ReasonError,
+					Message:            "Error creating NFS instance",
+				})
+			}).
+			OnSuccess(composed.RequeueAfter(util.Timing.T1000ms())).
+			Run(ctx, state.Cluster().K8sClient())
 	}
 
-	logger.Info("Created KCP NfsInstance")
-
-	//Set the state to creating
-	state.ObjAsAwsNfsVolume().Status.State = cloudresourcesv1beta1.StateCreating
-	return composed.UpdateStatus(state.ObjAsAwsNfsVolume()).
-		ErrorLogMessage("Error setting Creating state on AwsNfsVolume").
-		SuccessErrorNil().
-		FailedError(composed.StopWithRequeue).
-		Run(ctx, state)
+	return nil, ctx
 }

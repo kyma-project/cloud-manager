@@ -59,7 +59,6 @@ jobs:
       contents: read
       id-token: write # reusable workflow needs OIDC token permission from the caller
     uses: ./.github/workflows/e2e-tests.yaml
-    secrets: inherit
     with:
       provider: aws
       tags: ${{ inputs.tags }}
@@ -71,7 +70,6 @@ jobs:
       contents: read
       id-token: write # reusable workflow needs OIDC token permission from the caller
     uses: ./.github/workflows/e2e-tests.yaml
-    secrets: inherit
     with:
       provider: azure
       tags: ${{ inputs.tags }}
@@ -83,7 +81,6 @@ jobs:
       contents: read
       id-token: write # reusable workflow needs OIDC token permission from the caller
     uses: ./.github/workflows/e2e-tests.yaml
-    secrets: inherit
     with:
       provider: gcp
       tags: ${{ inputs.tags }}
@@ -96,7 +93,6 @@ jobs:
       contents: read
       id-token: write # reusable workflow needs OIDC token permission from the caller
     uses: ./.github/workflows/e2e-tests.yaml
-    secrets: inherit
     with:
       provider: alicloud
       tags: ${{ inputs.tags }}

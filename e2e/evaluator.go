@@ -57,10 +57,10 @@ function findConditionFalse(obj, tp) {
   return undefined
 }
 
-function findCondition(obj, tp) {
+function findCondition(obj, tp, rs) {
   if (obj && obj.status && obj.status.conditions && obj.status.conditions.length) {
     for (var cond of obj.status.conditions) {
-      if (cond.type == tp) {
+      if (cond.type == tp && (!rs || cond.reason == rs)) {
         return cond
       }
     }

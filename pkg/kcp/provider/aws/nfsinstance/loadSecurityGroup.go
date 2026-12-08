@@ -7,6 +7,7 @@ import (
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
 	awsmeta "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/meta"
+	"github.com/kyma-project/cloud-manager/pkg/util"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -20,18 +21,20 @@ func loadSecurityGroup(ctx context.Context, st composed.State) (error, context.C
 
 	if len(state.securityGroupId) == 0 {
 		logger.Info("Missing security group id!!!")
-		meta.SetStatusCondition(state.ObjAsNfsInstance().Conditions(), metav1.Condition{
-			Type:    cloudcontrolv1beta1.ConditionTypeError,
-			Status:  metav1.ConditionTrue,
-			Reason:  cloudcontrolv1beta1.ReasonUnknown,
-			Message: "Unable to load security group",
-		})
-		state.ObjAsNfsInstance().Status.State = cloudcontrolv1beta1.StateError
-		err := state.UpdateObjStatus(ctx)
-		if err != nil {
-			return composed.LogErrorAndReturn(err, "Error updating NfsInstance status after missing security group id", composed.StopWithRequeue, ctx)
-		}
-		return composed.StopAndForget, ctx
+		return composed.NewStatusPatcherComposed(state.ObjAsNfsInstance()).
+			MutateStatus(func(obj *cloudcontrolv1beta1.NfsInstance) {
+				obj.Status.State = cloudcontrolv1beta1.StateError
+				meta.SetStatusCondition(&obj.Status.Conditions, metav1.Condition{
+					Type:               cloudcontrolv1beta1.ConditionTypeReady,
+					Status:             metav1.ConditionFalse,
+					ObservedGeneration: obj.Generation,
+					Reason:             cloudcontrolv1beta1.ReasonCloudProviderError,
+					Message:            "Unable to load security group",
+				})
+			}).
+			OnSuccess(composed.RequeueAfter(util.Timing.T300000ms())).
+			OnStatusChanged(composed.Log("Missing security group id!!!")).
+			Run(ctx, state.Cluster().K8sClient())
 	}
 
 	sg, err := state.awsClient.DescribeSecurityGroups(
@@ -48,24 +51,22 @@ func loadSecurityGroup(ctx context.Context, st composed.State) (error, context.C
 		return awsmeta.LogErrorAndReturn(err, "Error loading security group", ctx)
 	}
 	if len(sg) < 1 {
-		logger.Info("Security group with id not found!!!")
-		meta.SetStatusCondition(state.ObjAsNfsInstance().Conditions(), metav1.Condition{
-			Type:    cloudcontrolv1beta1.ConditionTypeError,
-			Status:  metav1.ConditionTrue,
-			Reason:  cloudcontrolv1beta1.ReasonUnknown,
-			Message: "Unable to load security group",
-		})
-		state.ObjAsNfsInstance().Status.State = cloudcontrolv1beta1.StateError
-		err := state.UpdateObjStatus(ctx)
-		if err != nil {
-			return composed.LogErrorAndReturn(err, "Error updating NfsInstance status after missing created security group", composed.StopWithRequeue, ctx)
-		}
-		return composed.StopAndForget, ctx
+		return composed.NewStatusPatcherComposed(state.ObjAsNfsInstance()).
+			MutateStatus(func(obj *cloudcontrolv1beta1.NfsInstance) {
+				meta.SetStatusCondition(obj.Conditions(), metav1.Condition{
+					Type:    cloudcontrolv1beta1.ConditionTypeReady,
+					Status:  metav1.ConditionFalse,
+					Reason:  cloudcontrolv1beta1.ReasonCloudProviderError,
+					Message: "Unable to load security group",
+				})
+				obj.Status.State = cloudcontrolv1beta1.StateError
+			}).
+			OnSuccess(composed.RequeueAfter(util.Timing.T300000ms())).
+			OnStatusChanged(composed.Log("Missing security group id!!!")).
+			Run(ctx, state.Cluster().K8sClient())
 	}
 
 	state.securityGroup = &sg[0]
-
-	logger.Info("Created security group is loaded")
 
 	return nil, ctx
 }
