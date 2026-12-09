@@ -2,6 +2,7 @@ package errorhandling
 
 import (
 	"context"
+
 	"github.com/kyma-project/cloud-manager/pkg/composed"
 	awsmeta "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -9,8 +10,7 @@ import (
 
 // HandleError handles the AWS API error, sets the object status conditions if it implements
 // composed.ObjWithConditions, sets the object status state if it implements composed.ObjWithConditionsAndState,
-// calls composed.PatchStatus() to patch the object status and returns error that composed.Action should return,
-// all as explained in https://github.tools.sap/I517584/kyma-docs/blob/main/concepts/handling-cloud-api-errors/README.md
+// calls composed.PatchStatus() to patch the object status and returns error that composed.Action should return
 func HandleError(
 	ctx context.Context,
 	err error,
