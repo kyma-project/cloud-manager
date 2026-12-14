@@ -16,9 +16,6 @@ updates:
         patterns:
           - "k8s.io/*"
           - "sigs.k8s.io/*"
-        update-types:
-          - "minor"
-          - "patch"
       google:
         patterns:
           - "cloud.google.com/*"
@@ -52,6 +49,7 @@ updates:
         update-types:
           - "minor"
           - "patch"
+      # keep last: first matching group wins, so any group below this one would never match
       minor-and-patch:
         patterns:
           - "*"
@@ -67,8 +65,6 @@ updates:
       - "area/dependency"
     commit-message:
       prefix: "chore(dependabot)"
-    cooldown:
-      default-days: 7
   - package-ecosystem: "github-actions"
     directories:
       - "/"
