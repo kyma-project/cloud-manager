@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build-image:
-    uses: kyma-project/test-infra/.github/workflows/image-builder.yml@main
+    uses: kyma-project/test-infra/.github/workflows/image-builder.yml@6fe0307028ecab69188196c2234f89aa8c536840 # main
     with:
       tags: ${{ github.ref_name }}
       name: cloud-manager
