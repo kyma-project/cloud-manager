@@ -7,6 +7,8 @@ import (
 	"github.com/kyma-project/cloud-manager/api"
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
+	"github.com/kyma-project/cloud-manager/pkg/feature"
+	featuretypes "github.com/kyma-project/cloud-manager/pkg/feature/types"
 	scopeprovider "github.com/kyma-project/cloud-manager/pkg/skr/common/scope/provider"
 	awswafpolicyutil "github.com/kyma-project/cloud-manager/pkg/skr/provider/aws/wafpolicy/util"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
@@ -38,6 +40,7 @@ var _ = Describe("Feature: CloudResources module CR", func() {
 		)
 		cr := &cloudresourcesv1beta1.CloudResources{}
 		scope := &cloudcontrolv1beta1.Scope{}
+		wafOn := feature.RegistryEnabledFor(infra.Ctx(), featuretypes.FeatureWAF, "aws")
 
 		awsAccount := infra.AwsMock().NewAccount()
 		defer awsAccount.Delete()
@@ -124,7 +127,7 @@ var _ = Describe("Feature: CloudResources module CR", func() {
 			Expect(cr.Status.Served).To(Equal(cloudresourcesv1beta1.ServedTrue), "expected .status.served to be 'true'")
 		})
 
-		By("Then AWS LogGroup for WAF exists", func() {
+		By("Then AWS LogGroup for WAF exists iff waf is on for aws", func() {
 			expectedName := awswafpolicyutil.WafLogGroupName(scope.Spec.ShootName)
 			out, err := awsAccount.Region(scope.Spec.Region).DescribeLogGroups(infra.Ctx(), &cloudwatchlogs.DescribeLogGroupsInput{
 				LogGroupNamePrefix: new(expectedName),
@@ -137,7 +140,7 @@ var _ = Describe("Feature: CloudResources module CR", func() {
 					break
 				}
 			}
-			Expect(found).To(BeTrue(), "expected AWS WAF log group to exist")
+			Expect(found).To(Equal(wafOn), "AWS WAF log group must exist iff waf is on for aws")
 		})
 
 		// DELETE ========================

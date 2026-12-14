@@ -1131,7 +1131,7 @@ var _ = Describe("Feature: KCP VpcPeering", func() {
 				Should(Succeed())
 		})
 
-		if feature.VpcPeeringSync.Value(infra.Ctx()) {
+		if feature.VpcPeeringSync.Value(featureCtxWithProvider(cloudcontrolv1beta1.ProviderAws)) {
 			By("And Then local route tables have no peering routes to removed remote VPC CIDR", func() {
 				Expect(awsMockLocal.GetRoute(localVpcId, localMainRouteTable, kcpPeering.Status.Id, remoteVpcCidr2)).
 					To(BeNil(), fmt.Sprintf("Local main route table should not have peering route to %s", remoteVpcCidr2))

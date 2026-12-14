@@ -3,6 +3,7 @@ package testinfra
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -32,6 +33,9 @@ type infra struct {
 	projectRootDir string
 
 	clusters map[infraTypes.ClusterType]*clusterInfo
+
+	// featureErrors collects what the feature engine and the looper gate log as errors; Stop reports them.
+	featureErrors *featureErrors
 }
 
 func (i *infra) ProjectRootDir() string {
@@ -53,6 +57,10 @@ func (i *infra) Garden() ClusterInfo {
 func (i *infra) Stop() error {
 	i.stopControllers()
 
+	return errors.Join(i.stopEnvs(), i.featureErrors.Err())
+}
+
+func (i *infra) stopEnvs() error {
 	var lastErr error
 	for name, cluster := range i.clusters {
 		ginkgo.By(fmt.Sprintf("Stopping cluster %s", name))
@@ -67,7 +75,6 @@ func (i *infra) Stop() error {
 
 		_ = os.Remove(cluster.kubeconfigFilePath)
 	}
-
 	return lastErr
 }
 

@@ -37,7 +37,7 @@ internal/api-tests/           # CRD API validation tests
 e2e/                          # End-to-end tests
 pkg/testinfra/                # Test infrastructure and provider mocks
 pkg/kcp/provider/<p>/mock/    # Provider mock implementations
-pkg/feature/                  # Feature flag definitions (ff_ga.yaml, ff_edge.yaml)
+pkg/feature/                  # Feature engine; GA config features_enabled.yaml, edge config edge/
 ```
 
 ## Make Commands
@@ -47,7 +47,7 @@ pkg/feature/                  # Feature flag definitions (ff_ga.yaml, ff_edge.ya
 | `make manifests` | After modifying API types |
 | `make generate` | After modifying interfaces |
 | `make test` | Before committing |
-| `make test-ff` | After editing feature flag YAML |
+| `make test-ff` | After editing feature config YAML: validates the embedded and edge configs with the engine (`FEATURE_VALIDATE_DIR=<dir>` for another dir) |
 | `make build` | Verify compilation |
 
 After API changes run in sequence: `make manifests && ./config/patchAfterMakeManifests.sh && ./config/sync.sh`

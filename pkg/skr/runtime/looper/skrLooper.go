@@ -229,6 +229,10 @@ type SkrLooper interface {
 	ActiveSkrCollection
 }
 
+func newProductionFeatureGate() FeatureGate {
+	return NewFeatureGate(feature.Logger)
+}
+
 func New(activeSkrCollection ActiveSkrCollectionAdmin, kcpCluster cluster.Cluster, reg registry.SkrRegistry, logger logr.Logger) SkrLooper {
 	l := &skrLooper{
 		ActiveSkrCollectionAdmin: activeSkrCollection,
@@ -237,6 +241,7 @@ func New(activeSkrCollection ActiveSkrCollectionAdmin, kcpCluster cluster.Cluste
 		managerFactory:           skrmanager.NewFactory(kcpCluster.GetAPIReader(), "kcp-system"),
 		skrStatusSaver:           NewSkrStatusSaver(NewSkrStatusRepo(kcpCluster.GetClient()), "kcp-system"),
 		registry:                 reg,
+		gate:                     newProductionFeatureGate(),
 		notificationConcurrency:  skrruntimeconfig.SkrRuntimeConfig.NotificationConcurrency,
 		cyclicConcurrency:        skrruntimeconfig.SkrRuntimeConfig.CyclicConcurrency,
 		cyclicMinInterval:        skrruntimeconfig.SkrRuntimeConfig.SkrCyclicMinInterval,
@@ -260,6 +265,8 @@ type skrLooper struct {
 	managerFactory skrmanager.Factory
 	registry       registry.SkrRegistry
 	skrStatusSaver SkrStatusSaver
+	// gate is shared by every runner the looper builds
+	gate FeatureGate
 
 	notificationConcurrency int
 	cyclicConcurrency       int
@@ -294,6 +301,10 @@ type skrLooper struct {
 
 	// ctx the Context looper was started with
 	ctx context.Context
+}
+
+func (l *skrLooper) newRunner(kymaName string) SkrRunner {
+	return NewSkrRunner(l.registry, l.kcpCluster, l.skrStatusSaver, kymaName, l.gate)
 }
 
 func (l *skrLooper) Start(ctx context.Context) error {
@@ -476,7 +487,7 @@ func (l *skrLooper) handleOneSkr(skrWorkerId int, kymaName string) {
 
 	logger = feature.DecorateLogger(ctx, logger)
 
-	runner := NewSkrRunner(l.registry, l.kcpCluster, l.skrStatusSaver, kymaName)
+	runner := l.newRunner(kymaName)
 
 	err = runner.Run(ctx, skrManager, WithTimeout(l.reconcileTimeout), WithProvider(scope.Spec.Provider))
 	if util.IgnoreContextCanceledAndDeadlineExceeded(err) != nil {

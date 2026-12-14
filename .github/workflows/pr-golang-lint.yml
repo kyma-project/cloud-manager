@@ -15,6 +15,8 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: 'go.mod'
+      - name: Feature docs check
+        run: ./hack/check-feature-docs.sh
       - name: golangci-lint
         env:
           GOLANGCI_LINT_VERSION: "2.15.0"

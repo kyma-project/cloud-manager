@@ -4,9 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"sigs.k8s.io/controller-runtime/pkg/log"
+
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
-	"sigs.k8s.io/controller-runtime/pkg/log"
+	"github.com/kyma-project/cloud-manager/pkg/feature/types"
 )
 
 func IsTrialPredicate(ctx context.Context, st composed.State) bool {
@@ -19,5 +22,5 @@ func IsTrialPredicate(ctx context.Context, st composed.State) bool {
 		return true
 	}
 	plan := scope.Labels[cloudcontrolv1beta1.LabelScopeBrokerPlanName]
-	return plan == "trial"
+	return plan == types.BrokerPlanTrial
 }

@@ -15,6 +15,13 @@ KUBECONFIG=""
 TMUX_SESSION="e2e-os"
 KIND_CLUSTER_NAME="e2e-os"
 
+# E2E_FEATURE_CONFIG: edge (pkg/feature/edge, default) or ga (embedded config).
+E2E_FEATURE_CONFIG="${E2E_FEATURE_CONFIG:-edge}"
+case "$E2E_FEATURE_CONFIG" in
+  edge|ga) ;;
+  *) echo "E2E_FEATURE_CONFIG must be edge or ga, got: $E2E_FEATURE_CONFIG" >&2; exit 1 ;;
+esac
+
 e2e_config_check() {
   echo "Config check..."
   if [ ! -f "$E2E_CONFIG_PATH" ]; then
@@ -61,7 +68,11 @@ create_dot_env() {
   cp /dev/null "$CONFIG_DIR/.env"
   {
     echo "export CONFIG_DIR=$CONFIG_DIR"
-    echo "export FEATURE_FLAG_CONFIG_FILE=$PROJECTROOT/pkg/feature/ff_edge.yaml"
+    if [ "$E2E_FEATURE_CONFIG" = "edge" ]; then
+      echo "export FEATURE_CONFIG_DIR=$PROJECTROOT/pkg/feature/edge"
+    else
+      echo "export FEATURE_CONFIG_DIR="
+    fi
     echo "export GCP_SA_JSON_KEY_PATH=$CONFIG_DIR/gcp-default.json"
     echo "export GCP_VPC_PEERING_KEY_PATH=$CONFIG_DIR/gcp-peering.json"
     echo "export AWS_ROLE_NAME=CloudManagerRole"

@@ -1,0 +1,4 @@
+waf:
+  - title: t
+    provider: aws
+    shoots: [s1]

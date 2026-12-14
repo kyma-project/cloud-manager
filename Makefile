@@ -3,7 +3,6 @@
 IMG ?= controller:latest
 # ENVTEST_K8S_VERSION refers to the version of kubebuilder assets to be downloaded by envtest binary.
 ENVTEST_K8S_VERSION = 1.36.0
-JV_VERSION = v0.5.0
 
 # TEST_PATH: optional target path for tests.
 # Usage: make test pkg/kcp/provider/gcp
@@ -86,13 +85,21 @@ vet: ## Run go vet against code.
 	go vet ./...
 
 .PHONY: test-ff
-test-ff: jv download-flag-schema
-	$(LOCALBIN)/jv -assertcontent -assertformat "$(GO_FF_SCHEMA_FILE)" ./pkg/feature/ff_ga.yaml
-	$(LOCALBIN)/jv -assertcontent -assertformat "$(GO_FF_SCHEMA_FILE)" ./pkg/feature/ff_edge.yaml
+test-ff: ## Validate the embedded and edge feature configs, and FEATURE_VALIDATE_DIR when set.
+	FEATURE_VALIDATE_DIR="$(abspath $(FEATURE_VALIDATE_DIR))" go test -count=1 -v -run '^TestCommittedConfigs$$' ./pkg/feature/
+
+FEATURE_CONFIG_DIR ?= $(PROJECTROOT)/pkg/feature/edge
+
+.PHONY: test-ga
+test-ga: ## Run tests with the embedded GA feature config.
+	$(MAKE) test FEATURE_CONFIG_DIR= CONFIG_DIR=
+
+# A feature skip fails the spec whenever a feature config dir is given, so the edge run proves that config enables everything.
+FEATURE_SKIP_FORBIDDEN ?= $(if $(FEATURE_CONFIG_DIR),1)
 
 .PHONY: test
-test: manifests generate fmt vet envtest test-ff build_ui ## Run tests.
-	SKR_PROVIDERS="$(PROJECTROOT)/config/dist/skr/bases/providers" ENVTEST_K8S_VERSION="$(ENVTEST_K8S_VERSION)" PROJECTROOT="$(PROJECTROOT)" KUBEBUILDER_ASSETS="$(shell $(ENVTEST) use $(ENVTEST_K8S_VERSION) --bin-dir $(LOCALBIN) -p path)" GOFIPS140=v1.0.0 go test $(if $(TEST_PATH),./$(TEST_PATH)/...,./...) -test.v -v -coverprofile cover.out -coverpkg=./...
+test: manifests generate fmt vet envtest test-ff build_ui ## Run tests (Edge feature config by default).
+	FEATURE_SKIP_FORBIDDEN="$(FEATURE_SKIP_FORBIDDEN)" FEATURE_CONFIG_DIR="$(FEATURE_CONFIG_DIR)" SKR_PROVIDERS="$(PROJECTROOT)/config/dist/skr/bases/providers" ENVTEST_K8S_VERSION="$(ENVTEST_K8S_VERSION)" PROJECTROOT="$(PROJECTROOT)" KUBEBUILDER_ASSETS="$(shell $(ENVTEST) use $(ENVTEST_K8S_VERSION) --bin-dir $(LOCALBIN) -p path)" GOFIPS140=v1.0.0 go test $(if $(TEST_PATH),./$(TEST_PATH)/...,./...) -test.v -v -coverprofile cover.out -coverpkg=./...
 
 GOLANGCI_LINT = $(shell pwd)/bin/golangci-lint
 GOLANGCI_LINT_VERSION ?= v2.15.0
@@ -106,6 +113,7 @@ golangci-lint:
 .PHONY: lint
 lint: golangci-lint ## Run golangci-lint linter & yamllint
 	$(GOLANGCI_LINT) run ./...
+	./hack/check-feature-docs.sh
 	go vet ./...
 	go fmt ./...
 	go fix ./...
@@ -226,16 +234,11 @@ LOCALBIN ?= $(shell pwd)/bin
 $(LOCALBIN):
 	mkdir -p $(LOCALBIN)
 
-GO_FF_VERSION := $(shell grep "github.com/thomaspoignant/go-feature-flag " ./go.mod | awk '{print $$2}')
-GO_FF_SCHEMA_URL := https://raw.githubusercontent.com/thomaspoignant/go-feature-flag/$(GO_FF_VERSION)/.schema/flag-schema.json
-GO_FF_SCHEMA_FILE := $(LOCALBIN)/flag-schema-$(GO_FF_VERSION).json
-
 ## Tool Binaries
 KUBECTL ?= kubectl
 KUSTOMIZE ?= $(LOCALBIN)/kustomize
 CONTROLLER_GEN ?= $(LOCALBIN)/controller-gen
 ENVTEST ?= $(LOCALBIN)/setup-envtest
-JV ?= $(LOCALBIN)/jv
 
 ## Tool Versions
 KUSTOMIZE_VERSION ?= v5.5.0
@@ -264,15 +267,3 @@ $(ENVTEST): $(LOCALBIN)
 .PHONY: envtest-version
 envtest-version:
 	@printf "$(ENVTEST_K8S_VERSION)"
-
-.PHONY: jv
-jv:$(JV)
-$(JV): $(LOCALBIN)
-	test -s $(LOCALBIN)/jv  || \
-	GOBIN=$(LOCALBIN) go install github.com/santhosh-tekuri/jsonschema/cmd/jv@$(JV_VERSION)
-
-.PHONY: download-flag-schema
-download-flag-schema: $(GO_FF_SCHEMA_FILE)
-
-$(GO_FF_SCHEMA_FILE):
-	curl -sSL -o  $(GO_FF_SCHEMA_FILE) "$(GO_FF_SCHEMA_URL)"

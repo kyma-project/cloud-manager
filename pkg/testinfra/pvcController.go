@@ -4,6 +4,7 @@ import (
 	"context"
 
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
+	featuretypes "github.com/kyma-project/cloud-manager/pkg/feature/types"
 	skrruntime "github.com/kyma-project/cloud-manager/pkg/skr/runtime"
 	reconcile2 "github.com/kyma-project/cloud-manager/pkg/skr/runtime/reconcile"
 	corev1 "k8s.io/api/core/v1"
@@ -59,6 +60,7 @@ func (c *pvcController) Reconcile(ctx context.Context, request reconcile.Request
 func SetupPVCController(reg skrruntime.SkrRegistry) error {
 	return reg.Register().
 		WithFactory(&pvcControllerFactory{}).
+		WithFeature(featuretypes.FeatureModule).
 		For(&corev1.PersistentVolumeClaim{}).
 		Complete()
 }

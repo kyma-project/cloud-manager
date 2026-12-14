@@ -28,7 +28,7 @@ func TestContextBuilder(t *testing.T) {
 			Landscape("stage").
 			Feature(types.FeatureNfs).
 			Build(ctx)
-		ffCtxAttr := ContextFromCtx(ctx).GetCustom()
+		ffCtxAttr := ContextFromCtx(ctx).attributes()
 		gomega.Expect(ffCtxAttr).To(gomega.HaveKeyWithValue(types.KeyLandscape, "stage"))
 		gomega.Expect(ffCtxAttr).To(gomega.HaveKeyWithValue(types.KeyFeature, types.FeatureNfs))
 
@@ -37,7 +37,7 @@ func TestContextBuilder(t *testing.T) {
 			Plane(types.PlaneKcp).
 			Provider("aws").
 			Build(ctx)
-		ffCtxAttr = ContextFromCtx(ctx).GetCustom()
+		ffCtxAttr = ContextFromCtx(ctx).attributes()
 		gomega.Expect(ffCtxAttr).To(gomega.HaveKeyWithValue(types.KeyFeature, types.FeatureNfsBackup))
 		gomega.Expect(ffCtxAttr).To(gomega.HaveKeyWithValue(types.KeyPlane, types.PlaneKcp))
 		gomega.Expect(ffCtxAttr).To(gomega.HaveKeyWithValue(types.KeyProvider, "aws"))
@@ -54,7 +54,7 @@ func TestContextBuilder(t *testing.T) {
 			ObjKindGroup("vpcpeering.cloud-control.kyma-project.io").
 			Custom("foo", "bar").
 			Build(ctx)
-		ffCtxAttr = ContextFromCtx(ctx).GetCustom()
+		ffCtxAttr = ContextFromCtx(ctx).attributes()
 		gomega.Expect(ffCtxAttr).To(gomega.HaveKeyWithValue(types.KeyFeature, string(types.FeaturePeering)))
 		gomega.Expect(ffCtxAttr).To(gomega.HaveKeyWithValue(types.KeyPlane, types.PlaneSkr))
 		gomega.Expect(ffCtxAttr).To(gomega.HaveKeyWithValue(types.KeyProvider, "gcp"))
@@ -95,10 +95,10 @@ func TestContextBuilder(t *testing.T) {
 					ffCtx := ContextBuilderFromCtx(context.Background()).
 						KindsFromObject(info.obj, sch).
 						FFCtx()
-					objKg := ffCtx.GetCustom()[types.KeyObjKindGroup]
-					crdKg := ffCtx.GetCustom()[types.KeyCrdKindGroup]
-					busolaKg := ffCtx.GetCustom()[types.KeyBusolaKindGroup]
-					allKg := ffCtx.GetCustom()[types.KeyAllKindGroups]
+					objKg := ffCtx.attributes()[types.KeyObjKindGroup]
+					crdKg := ffCtx.attributes()[types.KeyCrdKindGroup]
+					busolaKg := ffCtx.attributes()[types.KeyBusolaKindGroup]
+					allKg := ffCtx.attributes()[types.KeyAllKindGroups]
 					assert.Equal(t, info.kg, objKg)
 					assert.Equal(t, info.crdKg, crdKg)
 					assert.Equal(t, info.busolaKg, busolaKg)
@@ -124,11 +124,36 @@ func TestContextBuilder(t *testing.T) {
 			LoadFromScope(scope).
 			FFCtx()
 
-		assert.Equal(t, "aws", ffCtx.GetCustom()[types.KeyProvider])
-		assert.Equal(t, "trial", ffCtx.GetCustom()[types.KeyBrokerPlan])
-		assert.Equal(t, "glob-123", ffCtx.GetCustom()[types.KeyGlobalAccount])
-		assert.Equal(t, "sub-456", ffCtx.GetCustom()[types.KeySubAccount])
-		assert.Equal(t, "us-east-1", ffCtx.GetCustom()[types.KeyRegion])
-		assert.Equal(t, "shoot-67890", ffCtx.GetCustom()[types.KeyShoot])
+		assert.Equal(t, "aws", ffCtx.attributes()[types.KeyProvider])
+		assert.Equal(t, "trial", ffCtx.attributes()[types.KeyBrokerPlan])
+		assert.Equal(t, "glob-123", ffCtx.attributes()[types.KeyGlobalAccount])
+		assert.Equal(t, "sub-456", ffCtx.attributes()[types.KeySubAccount])
+		assert.Equal(t, "us-east-1", ffCtx.attributes()[types.KeyRegion])
+		assert.Equal(t, "shoot-67890", ffCtx.attributes()[types.KeyShoot])
 	})
+}
+
+func TestContextWithoutBuilder(t *testing.T) {
+	assert.Nil(t, ContextFromCtx(context.Background()))
+	assert.Empty(t, MustContextFromCtx(context.Background()).attributes())
+	assert.Equal(t, "", NewContextReaderFromCtx(context.Background()).Provider())
+}
+
+func TestContextBuildsDoNotShareAttributes(t *testing.T) {
+	builder := ContextBuilderFromCtx(context.Background()).Provider("aws")
+	first := builder.Build(context.Background())
+	second := builder.Provider("gcp").Build(context.Background())
+	derived := ContextBuilderFromCtx(first).Provider("azure").Build(first)
+
+	assert.Equal(t, "aws", NewContextReaderFromCtx(first).Provider())
+	assert.Equal(t, "gcp", NewContextReaderFromCtx(second).Provider())
+	assert.Equal(t, "azure", NewContextReaderFromCtx(derived).Provider())
+	assert.Equal(t, "aws", NewContextReaderFromCtx(first).Provider(), "deriving a context leaves the original unchanged")
+}
+
+func TestNilContextHasNoAttributes(t *testing.T) {
+	var ffCtx *Context
+
+	assert.Nil(t, ffCtx.attributes())
+	assert.Equal(t, "", NewContextReaderFromFFCtx(ffCtx).Provider())
 }

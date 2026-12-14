@@ -9,6 +9,7 @@ import (
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
 	skrgcpsubnet "github.com/kyma-project/cloud-manager/pkg/skr/gcpsubnet"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	. "github.com/onsi/ginkgo/v2"
@@ -19,6 +20,10 @@ import (
 )
 
 var _ = Describe("Feature: SKR GcpRedisCluster", func() {
+
+	BeforeEach(func() {
+		testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.GcpRedisCluster{})
+	})
 
 	It("Scenario: SKR GcpRedisCluster is created with specified Subnet", func() {
 

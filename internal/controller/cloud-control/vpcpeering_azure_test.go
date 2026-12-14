@@ -656,7 +656,7 @@ var _ = Describe("Feature: KCP VpcPeering", func() {
 			localPeeringName    = "kyma-peering"
 		)
 
-		if !feature.VpcPeeringSync.Value(infra.Ctx()) {
+		if !feature.VpcPeeringSync.Value(featureCtxWithProvider(cloudcontrolv1beta1.ProviderAzure)) {
 			Skip("VPC peering sync for Azure is disabled")
 		}
 
@@ -928,7 +928,7 @@ var _ = Describe("Feature: KCP VpcPeering", func() {
 			localPeeringName    = "kyma-peering"
 		)
 
-		if feature.VpcPeeringSync.Value(infra.Ctx()) {
+		if feature.VpcPeeringSync.Value(featureCtxWithProvider(cloudcontrolv1beta1.ProviderAzure)) {
 			Skip("VPC peering sync for Azure is enabled")
 		}
 

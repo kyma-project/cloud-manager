@@ -16,10 +16,10 @@ inputs:
   oidc_issuer_url:
     description: 'OIDC issuer URL'
     required: true
-  feature_flag_file:
-    description: 'Feature flag configuration file path'
+  feature_config:
+    description: 'Feature config: edge (pkg/feature/edge) or ga (embedded)'
     required: false
-    default: './pkg/feature/ff_edge.yaml'
+    default: 'edge'
 runs:
   using: composite
   steps:
@@ -222,22 +222,28 @@ runs:
         echo "Waiting for sim to start"
         sleep 10
 
-    - name: Validate and prepare feature flags
+    - name: Select feature config
       shell: bash
       env:
-        FEATURE_FLAG_CONFIG_FILE: ${{ inputs.feature_flag_file }}
+        INPUT_FEATURE_CONFIG: ${{ inputs.feature_config }}
       run: |
-        FF_FILE="$FEATURE_FLAG_CONFIG_FILE"
-        if [ ! -f "$FF_FILE" ]; then
-          echo "❌ Feature flag file not found: $FF_FILE"
-          echo "Available: $(ls -1 pkg/feature/ff_*.yaml 2>/dev/null || echo 'none')"
-          exit 1
-        fi
-        if ! grep -qE '(variations|defaultRule):' "$FF_FILE" 2>/dev/null; then
-          echo "❌ Invalid feature flag file format"
-          exit 1
-        fi
-        echo "✓ Using feature flags: $FF_FILE"
+        case "$INPUT_FEATURE_CONFIG" in
+          edge)
+            if [ ! -d "$GITHUB_WORKSPACE/pkg/feature/edge" ]; then
+              echo "::error::Feature config directory not found: $GITHUB_WORKSPACE/pkg/feature/edge"
+              exit 1
+            fi
+            echo "FEATURE_CONFIG_DIR=$GITHUB_WORKSPACE/pkg/feature/edge" >> "$GITHUB_ENV"
+            echo "Using edge feature config: $GITHUB_WORKSPACE/pkg/feature/edge"
+            ;;
+          ga)
+            echo "Using embedded GA feature config"
+            ;;
+          *)
+            echo "::error::feature_config must be 'edge' or 'ga'"
+            exit 1
+            ;;
+        esac
 
     - name: Run Cloud Manager
       shell: bash
@@ -245,7 +251,6 @@ runs:
         KUBECONFIG: ./tmp/kubeconfig-kcp.yaml
         LANDSCAPE: dev
         PEERING_NETWORK_TAG: e2e
-        FEATURE_FLAG_CONFIG_FILE: ${{ inputs.feature_flag_file }}
         GCP_SA_JSON_KEY_PATH: ./tmp/gcp-default.json
         GCP_VPC_PEERING_KEY_PATH: ./tmp/gcp-peering.json
       run: |

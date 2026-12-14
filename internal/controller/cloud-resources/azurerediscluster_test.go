@@ -9,6 +9,7 @@ import (
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
 	azureutil "github.com/kyma-project/cloud-manager/pkg/skr/azurerediscluster"
 	skriprange "github.com/kyma-project/cloud-manager/pkg/skr/iprange"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	. "github.com/onsi/ginkgo/v2"
@@ -18,6 +19,10 @@ import (
 )
 
 var _ = Describe("Feature: SKR AzureRedisCluster", func() {
+
+	BeforeEach(func() {
+		testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.AzureRedisCluster{})
+	})
 
 	It("Scenario: SKR AzureRedisCluster is created", func() {
 

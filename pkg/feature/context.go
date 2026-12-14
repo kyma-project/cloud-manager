@@ -3,13 +3,12 @@ package feature
 import (
 	"context"
 	"fmt"
-	"github.com/google/uuid"
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	"github.com/kyma-project/cloud-manager/pkg/common/objkind"
 	"github.com/kyma-project/cloud-manager/pkg/feature/types"
 	"github.com/kyma-project/cloud-manager/pkg/util"
-	"github.com/thomaspoignant/go-feature-flag/ffcontext"
 	"k8s.io/apimachinery/pkg/runtime"
+	"maps"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"strings"
 )
@@ -33,9 +32,22 @@ var keyToBuilderMethod = map[types.Key]func(ContextBuilder, string) ContextBuild
 	types.KeyBusolaKindGroup: ContextBuilder.BusolaKindGroup,
 }
 
+// Context holds the attributes a feature is evaluated against.
+type Context struct {
+	attrs map[string]any
+}
+
+// attributes returns all attributes keyed by name. The map is shared across goroutines; callers must not modify it.
+func (c *Context) attributes() map[string]any {
+	if c == nil {
+		return nil
+	}
+	return c.attrs
+}
+
 // ContextReader ===============================================================
 
-func NewContextReaderFromFFCtx(ffCtx ffcontext.Context) *ContextReader {
+func NewContextReaderFromFFCtx(ffCtx *Context) *ContextReader {
 	return &ContextReader{ffCtx: ffCtx}
 }
 
@@ -45,66 +57,66 @@ func NewContextReaderFromCtx(ctx context.Context) *ContextReader {
 }
 
 type ContextReader struct {
-	ffCtx ffcontext.Context
+	ffCtx *Context
 }
 
 func (r *ContextReader) Landscape() string {
-	return util.CastInterfaceToString(r.ffCtx.GetCustom()[types.KeyLandscape])
+	return util.CastInterfaceToString(r.ffCtx.attributes()[types.KeyLandscape])
 }
 
 func (r *ContextReader) Plane() string {
-	return util.CastInterfaceToString(r.ffCtx.GetCustom()[types.KeyPlane])
+	return util.CastInterfaceToString(r.ffCtx.attributes()[types.KeyPlane])
 }
 
 func (r *ContextReader) Feature() string {
-	return util.CastInterfaceToString(r.ffCtx.GetCustom()[types.KeyFeature])
+	return util.CastInterfaceToString(r.ffCtx.attributes()[types.KeyFeature])
 }
 
 func (r *ContextReader) Provider() string {
-	return util.CastInterfaceToString(r.ffCtx.GetCustom()[types.KeyProvider])
+	return util.CastInterfaceToString(r.ffCtx.attributes()[types.KeyProvider])
 }
 
 func (r *ContextReader) BrokerPlan() string {
-	return util.CastInterfaceToString(r.ffCtx.GetCustom()[types.KeyBrokerPlan])
+	return util.CastInterfaceToString(r.ffCtx.attributes()[types.KeyBrokerPlan])
 }
 
 func (r *ContextReader) GlobalAccount() string {
-	return util.CastInterfaceToString(r.ffCtx.GetCustom()[types.KeyGlobalAccount])
+	return util.CastInterfaceToString(r.ffCtx.attributes()[types.KeyGlobalAccount])
 }
 
 func (r *ContextReader) SubAccount() string {
-	return util.CastInterfaceToString(r.ffCtx.GetCustom()[types.KeySubAccount])
+	return util.CastInterfaceToString(r.ffCtx.attributes()[types.KeySubAccount])
 }
 
 func (r *ContextReader) Region() string {
-	return util.CastInterfaceToString(r.ffCtx.GetCustom()[types.KeyRegion])
+	return util.CastInterfaceToString(r.ffCtx.attributes()[types.KeyRegion])
 }
 
 func (r *ContextReader) Kyma() string {
-	return util.CastInterfaceToString(r.ffCtx.GetCustom()[types.KeyKyma])
+	return util.CastInterfaceToString(r.ffCtx.attributes()[types.KeyKyma])
 }
 
 func (r *ContextReader) Shoot() string {
-	return util.CastInterfaceToString(r.ffCtx.GetCustom()[types.KeyShoot])
+	return util.CastInterfaceToString(r.ffCtx.attributes()[types.KeyShoot])
 }
 
 func (r *ContextReader) ObjKindGroup() string {
-	return util.CastInterfaceToString(r.ffCtx.GetCustom()[types.KeyObjKindGroup])
+	return util.CastInterfaceToString(r.ffCtx.attributes()[types.KeyObjKindGroup])
 }
 
 func (r *ContextReader) CrdKindGroup() string {
-	return util.CastInterfaceToString(r.ffCtx.GetCustom()[types.KeyCrdKindGroup])
+	return util.CastInterfaceToString(r.ffCtx.attributes()[types.KeyCrdKindGroup])
 }
 
 func (r *ContextReader) BusolaKindGroup() string {
-	return util.CastInterfaceToString(r.ffCtx.GetCustom()[types.KeyBusolaKindGroup])
+	return util.CastInterfaceToString(r.ffCtx.attributes()[types.KeyBusolaKindGroup])
 }
 
 // ContextBuilder ===============================================================
 
 type ContextBuilder interface {
 	Build(ctx context.Context) context.Context
-	FFCtx() ffcontext.Context
+	FFCtx() *Context
 
 	LoadFromScope(scope *cloudcontrolv1beta1.Scope) ContextBuilder
 	LoadFromMap(m map[string]any) ContextBuilder
@@ -134,38 +146,32 @@ type ContextBuilder interface {
 	Std(key types.Key, value string) ContextBuilder
 }
 
-func ContextFromCtx(ctx context.Context) ffcontext.Context {
-	ffCtx, ok := ctx.Value(contextKey).(ffcontext.Context)
+func ContextFromCtx(ctx context.Context) *Context {
+	ffCtx, ok := ctx.Value(contextKey).(*Context)
 	if !ok {
 		return nil
 	}
 	return ffCtx
 }
 
-func MustContextFromCtx(ctx context.Context) ffcontext.Context {
+func MustContextFromCtx(ctx context.Context) *Context {
 	ffCtx := ContextFromCtx(ctx)
 	if ffCtx == nil {
-		ffCtx = ffcontext.NewEvaluationContext(uuid.NewString())
+		ffCtx = &Context{attrs: map[string]any{}}
 	}
 	return ffCtx
 }
 
 func ContextBuilderFromCtx(ctx context.Context) ContextBuilder {
-	var b ffcontext.EvaluationContextBuilder
-	ffCtx := ContextFromCtx(ctx)
-	if ffCtx != nil {
-		b = ffcontext.NewEvaluationContextBuilder(ffCtx.GetKey())
-		for k, v := range ffCtx.GetCustom() {
-			b = b.AddCustom(k, v)
-		}
-	} else {
-		b = ffcontext.NewEvaluationContextBuilder(uuid.NewString())
+	attrs := map[string]any{}
+	if ffCtx := ContextFromCtx(ctx); ffCtx != nil {
+		maps.Copy(attrs, ffCtx.attrs)
 	}
-	return &contextBuilderImpl{builder: b}
+	return &contextBuilderImpl{attrs: attrs}
 }
 
 type contextBuilderImpl struct {
-	builder ffcontext.EvaluationContextBuilder
+	attrs map[string]any
 }
 
 func (b *contextBuilderImpl) Build(ctx context.Context) context.Context {
@@ -173,14 +179,14 @@ func (b *contextBuilderImpl) Build(ctx context.Context) context.Context {
 	return context.WithValue(ctx, contextKey, ffCtx)
 }
 
-func (b *contextBuilderImpl) FFCtx() ffcontext.Context {
-	ffCtx := b.builder.Build()
-	ffCtx.GetCustom()[types.KeyAllKindGroups] = fmt.Sprintf("%s,%s,%s",
-		util.CastInterfaceToString(ffCtx.GetCustom()[types.KeyObjKindGroup]),
-		util.CastInterfaceToString(ffCtx.GetCustom()[types.KeyCrdKindGroup]),
-		util.CastInterfaceToString(ffCtx.GetCustom()[types.KeyBusolaKindGroup]),
+func (b *contextBuilderImpl) FFCtx() *Context {
+	attrs := maps.Clone(b.attrs)
+	attrs[types.KeyAllKindGroups] = fmt.Sprintf("%s,%s,%s",
+		util.CastInterfaceToString(attrs[types.KeyObjKindGroup]),
+		util.CastInterfaceToString(attrs[types.KeyCrdKindGroup]),
+		util.CastInterfaceToString(attrs[types.KeyBusolaKindGroup]),
 	)
-	return ffCtx
+	return &Context{attrs: attrs}
 }
 
 func (b *contextBuilderImpl) LoadFromScope(scope *cloudcontrolv1beta1.Scope) ContextBuilder {
@@ -212,12 +218,12 @@ func (b *contextBuilderImpl) LoadFromMap(m map[string]any) ContextBuilder {
 }
 
 func (b *contextBuilderImpl) Landscape(v string) ContextBuilder {
-	b.builder = b.builder.AddCustom(types.KeyLandscape, v)
+	b.attrs[types.KeyLandscape] = v
 	return b
 }
 
 func (b *contextBuilderImpl) Feature(v string) ContextBuilder {
-	b.builder = b.builder.AddCustom(types.KeyFeature, v)
+	b.attrs[types.KeyFeature] = v
 	return b
 }
 
@@ -226,57 +232,57 @@ func (b *contextBuilderImpl) FeatureFromObject(obj client.Object, scheme *runtim
 }
 
 func (b *contextBuilderImpl) Plane(v string) ContextBuilder {
-	b.builder = b.builder.AddCustom(types.KeyPlane, v)
+	b.attrs[types.KeyPlane] = v
 	return b
 }
 
 func (b *contextBuilderImpl) Provider(v string) ContextBuilder {
-	b.builder = b.builder.AddCustom(types.KeyProvider, v)
+	b.attrs[types.KeyProvider] = v
 	return b
 }
 
 func (b *contextBuilderImpl) BrokerPlan(v string) ContextBuilder {
-	b.builder = b.builder.AddCustom(types.KeyBrokerPlan, v)
+	b.attrs[types.KeyBrokerPlan] = v
 	return b
 }
 
 func (b *contextBuilderImpl) GlobalAccount(v string) ContextBuilder {
-	b.builder = b.builder.AddCustom(types.KeyGlobalAccount, v)
+	b.attrs[types.KeyGlobalAccount] = v
 	return b
 }
 
 func (b *contextBuilderImpl) SubAccount(v string) ContextBuilder {
-	b.builder = b.builder.AddCustom(types.KeySubAccount, v)
+	b.attrs[types.KeySubAccount] = v
 	return b
 }
 
 func (b *contextBuilderImpl) Kyma(v string) ContextBuilder {
-	b.builder = b.builder.AddCustom(types.KeyKyma, v)
+	b.attrs[types.KeyKyma] = v
 	return b
 }
 
 func (b *contextBuilderImpl) Shoot(v string) ContextBuilder {
-	b.builder = b.builder.AddCustom(types.KeyShoot, v)
+	b.attrs[types.KeyShoot] = v
 	return b
 }
 
 func (b *contextBuilderImpl) Region(v string) ContextBuilder {
-	b.builder = b.builder.AddCustom(types.KeyRegion, v)
+	b.attrs[types.KeyRegion] = v
 	return b
 }
 
 func (b *contextBuilderImpl) ObjKindGroup(v string) ContextBuilder {
-	b.builder = b.builder.AddCustom(types.KeyObjKindGroup, v)
+	b.attrs[types.KeyObjKindGroup] = v
 	return b
 }
 
 func (b *contextBuilderImpl) CrdKindGroup(v string) ContextBuilder {
-	b.builder = b.builder.AddCustom(types.KeyCrdKindGroup, v)
+	b.attrs[types.KeyCrdKindGroup] = v
 	return b
 }
 
 func (b *contextBuilderImpl) BusolaKindGroup(v string) ContextBuilder {
-	b.builder = b.builder.AddCustom(types.KeyBusolaKindGroup, v)
+	b.attrs[types.KeyBusolaKindGroup] = v
 	return b
 }
 
@@ -302,7 +308,7 @@ func (b *contextBuilderImpl) KindsFromObject(obj client.Object, scheme *runtime.
 }
 
 func (b *contextBuilderImpl) Custom(key string, value any) ContextBuilder {
-	b.builder = b.builder.AddCustom(key, value)
+	b.attrs[key] = value
 	return b
 }
 
