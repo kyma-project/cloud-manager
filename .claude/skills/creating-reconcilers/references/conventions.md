@@ -110,7 +110,7 @@ logger.Error(err, "Failed to create resource")
 
 ## Import Organization
 
-Group imports in this order; goimports enforces blank-line separation:
+Group imports in this order, separated by blank lines:
 
 ```go
 import (
