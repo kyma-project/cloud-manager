@@ -8,6 +8,7 @@ import (
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
 	skrsapnfsvolume "github.com/kyma-project/cloud-manager/pkg/skr/sapnfsvolume"
 	skrsapnfsvolumesnapshot "github.com/kyma-project/cloud-manager/pkg/skr/sapnfsvolumesnapshot"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	. "github.com/onsi/ginkgo/v2"
@@ -19,6 +20,10 @@ import (
 )
 
 var _ = Describe("Feature: SKR SapNfsVolumeSnapshotSchedule", func() {
+
+	BeforeEach(func() {
+		testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.SapNfsVolumeSnapshotSchedule{})
+	})
 
 	It("Scenario: Recurring schedule with cascade delete", func() {
 		sapNfsVolumeName := "66da7e12-fe42-4b43-b738-b4319fae08d1"

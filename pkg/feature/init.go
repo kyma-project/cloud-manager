@@ -2,103 +2,85 @@ package feature
 
 import (
 	"context"
+	_ "embed"
 	"fmt"
-	"log/slog"
 	"os"
-	"time"
+	"sync/atomic"
 
 	"github.com/go-logr/logr"
-	"github.com/kyma-project/cloud-manager/pkg/common/abstractions"
-	"github.com/kyma-project/cloud-manager/pkg/feature/types"
-	ffclient "github.com/thomaspoignant/go-feature-flag"
-	"github.com/thomaspoignant/go-feature-flag/retriever"
-	"github.com/thomaspoignant/go-feature-flag/retriever/fileretriever"
-	"github.com/thomaspoignant/go-feature-flag/retriever/httpretriever"
 )
 
-var provider types.Provider
+//go:embed features_enabled.yaml
+var embeddedEnabled []byte
+
+const (
+	embeddedConfigDirName = "the embedded config"
+
+	envLegacyConfigFile   = "FEATURE_FLAG_CONFIG_FILE"
+	eventLegacyConfigFile = "featureConfigLegacyFile"
+)
+
+type engineInitialization struct {
+	dir string
+}
+
+var (
+	currentEngine  atomic.Pointer[engine]
+	firstEngineSet atomic.Pointer[engineInitialization]
+)
 
 func init() {
-	InitializeFromStaticConfig(nil)
+	currentEngine.Store(newEngineFromDir(logr.Discard(), ""))
 }
 
-type ProviderOptions struct {
-	filename          string
-	url               string
-	useEmbeddedValues bool
-}
-
-type ProviderOption func(o *ProviderOptions)
-
-func WithFile(file string) ProviderOption {
-	return func(o *ProviderOptions) {
-		o.filename = file
-	}
-}
-
-func WithUrl(url string) ProviderOption {
-	return func(o *ProviderOptions) {
-		o.url = url
-	}
-}
-
-func WithEmbeddedRetriever() ProviderOption {
-	return func(o *ProviderOptions) {
-		o.useEmbeddedValues = true
-	}
-}
-
-func Initialize(ctx context.Context, logger logr.Logger, opts ...ProviderOption) (err error) {
-	o := &ProviderOptions{}
-	for _, x := range opts {
-		x(o)
-	}
-
-	if len(o.filename) == 0 && len(o.url) == 0 && !o.useEmbeddedValues {
-		o.url = os.Getenv("FEATURE_FLAG_CONFIG_URL")
-		if len(o.url) == 0 {
-			o.filename = os.Getenv("FEATURE_FLAG_CONFIG_FILE")
-		}
-	}
-
-	var rtvr retriever.Retriever
-	if o.url != "" {
-		logger.WithValues("ffRetrieverUrl", o.url).Info("Using http retriever")
-		rtvr = &httpretriever.Retriever{URL: o.url}
-	} else if o.filename != "" {
-		logger.WithValues("ffRetrieverFile", o.filename).Info("Using file retriever")
-		rtvr = &fileretriever.Retriever{Path: o.filename}
-	} else {
-		logger.WithValues("ffRetrieverStatic", "default.yaml").Info("Using static retriever")
-		rtvr = &EmbeddedRetriever{}
-	}
-
-	ff, errLoading := ffclient.New(ffclient.Config{
-		PollingInterval:         30 * time.Second,
-		Context:                 ctx,
-		FileFormat:              "yaml",
-		EnablePollingJitter:     true,
-		StartWithRetrieverError: true,
-		Retriever:               rtvr,
-		LeveledLogger:           slog.New(logr.ToSlogHandler(logger)),
+func newEngineFromDir(logger logr.Logger, dir string) *engine {
+	return newEngine(engineInput{
+		Logger:          logger,
+		ToggleKeys:      registryKeys(),
+		GateKeys:        behaviorGateKeys,
+		EmbeddedEnabled: embeddedEnabled,
+		Dir:             dir,
 	})
-	if errLoading != nil {
-		err = fmt.Errorf("loading error: %w", errLoading)
-	}
-
-	go func() {
-		<-ctx.Done()
-		ff.Close()
-	}()
-
-	provider = &providerGoFF{ff: ff}
-
-	return
 }
 
-func InitializeFromStaticConfig(env abstractions.Environment) {
-	if env == nil {
-		env = abstractions.NewMockedEnvironment(map[string]string{})
+// InitializeFromDir replaces the embedded engine with one loaded from dir; only the first call succeeds.
+// Readers before it returns see the previous engine, so call it before starting goroutines that evaluate features.
+func InitializeFromDir(_ context.Context, logger logr.Logger, dir string) error {
+	if !firstEngineSet.CompareAndSwap(nil, &engineInitialization{dir: dir}) {
+		return fmt.Errorf("feature engine already initialized from %s", describeDir(firstEngineSet.Load().dir))
 	}
-	provider = NewProviderConfig(env)
+	currentEngine.Store(newEngineFromDir(logger, dir))
+	return nil
+}
+
+func describeDir(dir string) string {
+	if dir == "" {
+		return embeddedConfigDirName
+	}
+	return fmt.Sprintf("config dir %q", dir)
+}
+
+// Logger returns the logger of the current engine.
+func Logger() logr.Logger {
+	return currentEngine.Load().logger
+}
+
+// KeyEnabled evaluates a feature key on the current engine.
+func KeyEnabled(ctx context.Context, key string) bool {
+	return currentEngine.Load().value(ctx, key)
+}
+
+// Initialize builds the engine from the config dir resolved from the environment.
+// It logs a warning when the removed FEATURE_FLAG_CONFIG_FILE is set.
+func Initialize(ctx context.Context, logger logr.Logger) error {
+	if err := InitializeFromDir(ctx, logger, envConfigDir(os.Getenv)); err != nil {
+		return err
+	}
+	if os.Getenv(envLegacyConfigFile) != "" {
+		logger.Info(fmt.Sprintf("%s is ignored, set %s to a feature config directory", envLegacyConfigFile, EnvFeatureConfigDir),
+			LogKeyEvent, eventLegacyConfigFile,
+			LogKeySeverity, string(severityWarning),
+		)
+	}
+	return nil
 }

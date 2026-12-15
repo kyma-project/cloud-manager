@@ -85,6 +85,7 @@ func (r *runtimeReconciler) newAction() composed.Action {
 	return composed.ComposeActionsNoName(
 		feature.LoadFeatureContextFromObj(&infrastructuremanagerv1.Runtime{}),
 		composed.LoadObj,
+		featureContextLoadFromRuntime,
 		subscriptionLoad,
 		vpcNetworkLoad,
 		securityEnabledDetermine,

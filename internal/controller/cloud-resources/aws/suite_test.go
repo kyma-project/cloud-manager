@@ -99,6 +99,7 @@ var _ = BeforeSuite(func() {
 		NotTo(HaveOccurred())
 
 	// Start controllers
+	testinfra.ExpectRegistryFeatures(infra.Registry(), infra.SKR().Scheme())
 	infra.StartSkrControllers(context.Background())
 })
 

@@ -36,8 +36,8 @@ go test -tags looper_sim -run TestLooperFairnessSim -v -timeout 30m \
           -sim.connect=10ms -sim.duration=30s -sim.seed=1 -sim.addKymaEvery=30ms
 ```
 
-`-v` is required to see the report (Go hides `t.Log` output on success). No `FEATURE_FLAG_CONFIG_FILE`
-is needed — that is only for `internal/controller` tests.
+`-v` is required to see the report (Go hides `t.Log` output on success). No feature config
+(`FEATURE_CONFIG_DIR`) is needed — that is only for `internal/controller` tests.
 
 ## Flags (after `-args`)
 
@@ -65,3 +65,25 @@ is needed — that is only for `internal/controller` tests.
   list (bonus without starving others).
 - **FAIRNESS OK/FAIL** — the test fails if any SKR's max gap exceeds `maxGapFactor` (3×) the mean. The
   factor is generous on purpose: starvation is 5–20× mean, scheduling jitter is well under 2×.
+
+## Feature gate
+
+Before the looper starts a controller or an indexer, or creates a manifest object, it asks the
+`FeatureGate` (`featureGate.go`). The input is a `FeatureBinding` (`featureResolve.go`): the item's
+kind, subject, feature and providers. `BindingForBuilder` resolves a controller (a `WithFeature`
+declaration replaces the feature of the object); `BindingForObject` resolves an indexer or an
+installer document.
+
+`Decide` returns one of three outcomes, recorded in SkrStatus:
+
+| Outcome | SkrStatus | Meaning |
+|---|---|---|
+| `FeatureGateEnabled` | `FeatureEnabled: true` | The feature is on for the runner's provider. The item starts. |
+| `FeatureGateDisabled` | `FeatureEnabled: false` | The feature is off, or the declaration is invalid. The item does not start. |
+| `FeatureGateNotSupportedByProvider` | `NotSupportedByProvider` | The item has no implementation for the runner's provider. Normal. |
+
+An item the code declares wrongly is disabled, and the gate logs an error once with
+`event=featureGateDefect` and a `reason`. The reasons are listed in
+[Adding a feature](../../../../docs/contributor/adding-a-feature.md).
+
+Tests inject a `FeatureGate` through `NewSkrRunner`; production uses `NewFeatureGate(feature.Logger)`.

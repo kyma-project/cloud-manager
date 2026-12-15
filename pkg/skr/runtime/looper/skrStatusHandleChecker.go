@@ -3,17 +3,16 @@ package looper
 import (
 	"fmt"
 	"strings"
-	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
 
 type SkrStatusHandleChecker interface {
-	CheckAll(t *testing.T, testCases []SkrStatusTestCase) SkrStatusHandleChecker
-	Check(t *testing.T) *KindHandleWrapper
+	CheckAll(t assert.TestingT, testCases []SkrStatusTestCase) SkrStatusHandleChecker
+	Check(t assert.TestingT) *KindHandleWrapper
 
 	String() string
-	AllHandlesChecked(t *testing.T)
+	AllHandlesChecked(t assert.TestingT)
 	Len() int
 	Handles() []*KindHandleWrapper
 	Unchecked() SkrStatusHandleChecker
@@ -33,10 +32,11 @@ type SkrStatusTestCase struct {
 	Title    string
 	Type     KindForm
 	Outcomes []string
+	Feature  string
 }
 
 func (tc SkrStatusTestCase) String() string {
-	return fmt.Sprintf("%s %v %s %s: %v", tc.Kind, tc.Ok, tc.Title, tc.Type, tc.Outcomes)
+	return fmt.Sprintf("%s %v %s %s %s: %v", tc.Kind, tc.Ok, tc.Title, tc.Type, tc.Feature, tc.Outcomes)
 }
 
 func NewSkrStatusChecker(status *SkrStatus) SkrStatusHandleChecker {
@@ -114,7 +114,7 @@ func (c *skrStatusHandleCheckerImpl) Unchecked() SkrStatusHandleChecker {
 	return &skrStatusHandleCheckerImpl{handles: unchecked}
 }
 
-func (c *skrStatusHandleCheckerImpl) AllHandlesChecked(t *testing.T) {
+func (c *skrStatusHandleCheckerImpl) AllHandlesChecked(t assert.TestingT) {
 	unchecked := c.Unchecked()
 	if unchecked.Len() == 0 {
 		return
@@ -126,7 +126,7 @@ func (c *skrStatusHandleCheckerImpl) AllHandlesChecked(t *testing.T) {
 	assert.Fail(t, "Unchecked handles:\n"+strings.Join(arr, "\n"))
 }
 
-func (c *skrStatusHandleCheckerImpl) CheckAll(t *testing.T, testCases []SkrStatusTestCase) SkrStatusHandleChecker {
+func (c *skrStatusHandleCheckerImpl) CheckAll(t assert.TestingT, testCases []SkrStatusTestCase) SkrStatusHandleChecker {
 	for _, testCase := range testCases {
 		switch testCase.Type {
 		case KindFormObj:
@@ -145,15 +145,14 @@ func (c *skrStatusHandleCheckerImpl) CheckAll(t *testing.T, testCases []SkrStatu
 			if testCase.Title != "" {
 				assert.Equal(t, testCase.Title, h.title)
 			}
-			if len(h.outcomes) > 0 {
-				assert.Equal(t, testCase.Outcomes, h.outcomes)
-			}
+			assert.Equal(t, testCase.Feature, h.feature)
+			assert.Equal(t, testCase.Outcomes, h.outcomes)
 		}
 	}
 	return c
 }
 
-func (c *skrStatusHandleCheckerImpl) Check(t *testing.T) *KindHandleWrapper {
+func (c *skrStatusHandleCheckerImpl) Check(t assert.TestingT) *KindHandleWrapper {
 	if c.checkedIndexes == nil {
 		c.checkedIndexes = map[int]struct{}{}
 	}

@@ -16,10 +16,10 @@ jobs:
         include:
           - name: Build & Test GA
             variant: GA
-            ffFile: pkg/feature/ff_ga.yaml
+            makeTarget: test-ga
           - name: Build & Test Edge
             variant: Edge
-            ffFile: pkg/feature/ff_edge.yaml
+            makeTarget: test
     runs-on: ubuntu-latest
     name: ${{ matrix.name }}
     permissions:
@@ -33,20 +33,14 @@ jobs:
           go-version-file: 'go.mod'
       - name: Display Go version
         run: go version
-      - name: Prepare ff config
-        run: |
-          mkdir -p tmp
-          yq 'del(.apiDisabled)' ${{ matrix.ffFile }} > tmp/ff.yaml
       - name: Build and test
-        env:
-          FEATURE_FLAG_CONFIG_FILE: ${{ github.workspace }}/tmp/ff.yaml
         run: |
           ./config/sync.sh
           ./docs/contributor/permissions/sort.sh
           go mod tidy
           go mod download
           make build
-          make test
+          make ${{ matrix.makeTarget }}
       - name: Upload coverage artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

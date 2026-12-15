@@ -21,6 +21,7 @@ import (
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
 	kcpscope "github.com/kyma-project/cloud-manager/pkg/kcp/scope"
 	scopeprovider "github.com/kyma-project/cloud-manager/pkg/skr/common/scope/provider"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -28,6 +29,10 @@ import (
 )
 
 var _ = Describe("WafPolicy Controller", func() {
+
+	BeforeEach(func() {
+		testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.WafPolicy{})
+	})
 	It("Scenario: SKR WafPolicy is created then deleted", func() {
 
 		awsAccountLocal := infra.AwsMock().NewAccount()

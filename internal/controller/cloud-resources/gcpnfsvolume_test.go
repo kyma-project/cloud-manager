@@ -10,6 +10,7 @@ import (
 	"github.com/kyma-project/cloud-manager/pkg/composed"
 	scopeprovider "github.com/kyma-project/cloud-manager/pkg/skr/common/scope/provider"
 	skriprange "github.com/kyma-project/cloud-manager/pkg/skr/iprange"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	. "github.com/onsi/ginkgo/v2"
@@ -21,6 +22,10 @@ import (
 )
 
 var _ = Describe("Feature: SKR GcpNfsVolume", func() {
+
+	BeforeEach(func() {
+		testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.GcpNfsVolume{})
+	})
 
 	It("Scenario: GcpNfsVolume is created and deleted", func() {
 		name := "6dab3e40-a951-4d84-8dba-ea4551b3e721"

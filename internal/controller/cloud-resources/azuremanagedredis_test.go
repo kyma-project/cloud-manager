@@ -6,6 +6,7 @@ import (
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
 	skrazuremanagedredis "github.com/kyma-project/cloud-manager/pkg/skr/azuremanagedredis"
 	skriprange "github.com/kyma-project/cloud-manager/pkg/skr/iprange"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	. "github.com/onsi/ginkgo/v2"
@@ -20,6 +21,10 @@ import (
 // pkg/skr/azuremanagedredis/util_test.go, so this controller test does not
 // run per-tier — that would only re-execute the same reconciler plumbing.
 var _ = Describe("Feature: SKR AzureManagedRedis", func() {
+
+	BeforeEach(func() {
+		testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.AzureManagedRedis{})
+	})
 
 	It("Scenario: SKR AzureManagedRedis happy path on P2 tier", func() {
 		const (

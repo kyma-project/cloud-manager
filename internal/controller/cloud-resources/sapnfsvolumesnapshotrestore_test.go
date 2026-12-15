@@ -10,6 +10,7 @@ import (
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
 	skrsapnfsvolume "github.com/kyma-project/cloud-manager/pkg/skr/sapnfsvolume"
 	skrsapnfsvolumesnapshot "github.com/kyma-project/cloud-manager/pkg/skr/sapnfsvolumesnapshot"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	. "github.com/onsi/ginkgo/v2"
@@ -21,6 +22,10 @@ import (
 )
 
 var _ = Describe("Feature: SKR SapNfsVolumeSnapshotRestore", func() {
+
+	BeforeEach(func() {
+		testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.SapNfsVolumeSnapshotRestore{})
+	})
 
 	It("Scenario: In-place revert restore completes successfully", func() {
 		sapNfsVolumeName := "2f5d3139-e698-4a3e-b299-e73deb9fb887"
