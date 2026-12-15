@@ -83,7 +83,7 @@ func (b *testGcpNfsVolumeBuilder) WithValidFileShareName() *testGcpNfsVolumeBuil
 }
 ```
 
-## The 7 Test Helpers
+## The 8 Test Helpers
 
 ```go
 // SKR
@@ -95,6 +95,7 @@ canNotChangeSkr(title string, builder Builder[*T], modifyFn func(Builder[*T]), e
 // KCP
 canCreateKcp(title string, builder Builder[*T])
 canNotCreateKcp(title string, builder Builder[*T], expectedErrorMsg string)
+canChangeKcp(title string, builder Builder[*T], modifyFn func(Builder[*T]))
 canNotChangeKcp(title string, builder Builder[*T], modifyFn func(Builder[*T]), expectedErrorMsg string)
 ```
 
@@ -196,29 +197,31 @@ canNotCreateSkr("fileShareName too long", builder.WithFileShareName(strings.Repe
 
 ## KCP Resource Example
 
-```go
-var _ = Describe("Feature: KCP AzureRedisEnterprise", Ordered, func() {
+See `internal/api-tests/kcp_azuremanagedredis_test.go` for the full file.
 
-    Context("Creation Validation", func() {
+```go
+var _ = Describe("Feature: KCP AzureManagedRedis", Ordered, func() {
+
+    Context("Scenario: SKU enum validation", func() {
         canCreateKcp(
-            "valid SKU: Standard",
-            newTestAzureRedisEnterpriseBuilder().WithScope("test-scope").WithSku("Standard").WithCapacity(2),
+            "AzureManagedRedis with sku=Balanced_B5 is accepted",
+            newTestKcpAzureManagedRedisBuilder().WithSKU("Balanced_B5"),
         )
         canNotCreateKcp(
-            "invalid SKU",
-            newTestAzureRedisEnterpriseBuilder().WithScope("test-scope").WithSku("InvalidSku").WithCapacity(2),
-            "sku must be one of: Basic, Standard, Premium",
+            "AzureManagedRedis with unknown sku is rejected",
+            newTestKcpAzureManagedRedisBuilder().WithSKU("NoSuchSKU_Z9"),
+            "",
         )
     })
 
-    Context("Immutability Validation", func() {
+    Context("Scenario: SKU immutability", func() {
         canNotChangeKcp(
-            "scope cannot be changed",
-            newTestAzureRedisEnterpriseBuilder().WithScope("original-scope").WithSku("Standard").WithCapacity(2),
-            func(b Builder[*cloudcontrolv1beta1.AzureRedisEnterprise]) {
-                b.(*testAzureRedisEnterpriseBuilder).WithScope("new-scope")
+            "AzureManagedRedis sku family is immutable (Balanced -> ComputeOptimized rejected)",
+            newTestKcpAzureManagedRedisBuilder().WithSKU("Balanced_B5"),
+            func(b Builder[*cloudcontrolv1beta1.AzureManagedRedis]) {
+                b.(*testKcpAzureManagedRedisBuilder).WithSKU("ComputeOptimized_X5")
             },
-            "scope is immutable",
+            "sku family is immutable",
         )
     })
 })
@@ -237,9 +240,10 @@ var _ = Describe("Feature: KCP AzureRedisEnterprise", Ordered, func() {
 ## Running
 
 ```bash
-go test ./internal/api-tests -v
-go test ./internal/api-tests -ginkgo.focus="GcpNfsVolume"
+make test TEST_PATH=internal/api-tests
 ```
+
+Plain `go test ./internal/api-tests` skips unless `PROJECTROOT` and `KUBEBUILDER_ASSETS` are set; `make test` sets them.
 
 If `canNotCreate*` passes but the resource was created: kubebuilder validation markers are missing.  
 Run `make manifests` after adding them.

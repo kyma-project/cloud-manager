@@ -92,11 +92,12 @@ func Setup{Resource}Reconciler(reg skrruntime.SkrRegistry) error {
 ```go
 func SetupGcpNfsVolumeReconciler(
     reg skrruntime.SkrRegistry,
-    fileBackupClientProvider gcpclient.ClientProvider[gcpnfsbackupclientv1.FileBackupClient],
-    env abstractions.Environment,
+    fileBackupClientProvider gcpclient.GcpClientProvider[gcpnfsbackupclientv2.FileBackupClient],
 ) error {
     return reg.Register().
-        WithFactory(&GcpNfsVolumeReconcilerFactory{...}).
+        WithFactory(&GcpNfsVolumeReconcilerFactory{
+            fileBackupClientProvider: fileBackupClientProvider,
+        }).
         For(&cloudresourcesv1beta1.GcpNfsVolume{}).
         Watches(&corev1.PersistentVolume{}, gcpnfsvolume.PVEventHandler).
         Complete()

@@ -177,11 +177,11 @@ It("Scenario: KCP AWS RedisInstance is created and deleted", func() {
 
 ## GcpMock (old resources — mock/)
 
-For resources that still use the old `mock/` (VpcPeering, old NfsInstance v1, etc.), state is manipulated directly — no subscription pattern:
+For resources that still use the old `mock/` (VpcPeering, ServiceUsage, ExposedData), state is manipulated directly — no subscription pattern:
 
 ```go
 By("When GCP reports ACTIVE", func() {
-    infra.GcpMock().SetRedisClusterState(redis.Status.Id, "ACTIVE", "endpoint:6379")
+    infra.GcpMock().SetMockVpcPeeringLifeCycleState(project, vpc, pb.NetworkPeering_ACTIVE)
 })
 ```
 
@@ -194,7 +194,7 @@ It("Scenario: SKR resource creates and syncs with KCP", func() {
     skrRedis := &cloudresourcesv1beta1.GcpRedisCluster{}
 
     By("When SKR resource is created", func() {
-        Eventually(CreateGcpRedisCluster).
+        Eventually(CreateSkrGcpRedisCluster).
             WithArguments(infra.Ctx(), infra.SKR().Client(), skrRedis, WithName("test")).
             Should(Succeed())
     })
@@ -229,25 +229,23 @@ It("Scenario: SKR resource creates and syncs with KCP", func() {
 })
 ```
 
-## Feature Flag v1/v2 Skip Guards
+## Feature Skip Guards
+
+A test of a feature-gated resource skips when its feature is off, so `make test-ga` (embedded GA config) does not time out waiting for a controller that never starts.
 
 ```go
-// v1 test file
 BeforeEach(func() {
-    if feature.BackupScheduleV2.Value(context.Background()) {
-        Skip("Skipping v1 tests: backupScheduleV2 flag is enabled")
-    }
-})
-
-// v2 test file
-BeforeEach(func() {
-    if !feature.BackupScheduleV2.Value(context.Background()) {
-        Skip("Skipping v2 tests: backupScheduleV2 flag is disabled")
-    }
+    testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.GcpNfsBackupSchedule{})
 })
 ```
 
-CI matrix tests both: flag=false (v1 runs, v2 skips) and flag=true (v2 runs, v1 skips).
+For a core-type controller registered with `WithFeature`, name the feature instead:
+
+```go
+testinfra.SkipIfRegisteredFeatureDisabled(infra.Registry(), featuretypes.FeatureAzureRwxPv)
+```
+
+`make test` runs the edge config (every feature on) and fails a spec that skips. `make test-ga` runs the embedded GA config. See `docs/contributor/adding-a-feature.md`.
 
 ## Common Assertion Helpers
 
@@ -255,7 +253,7 @@ CI matrix tests both: flag=false (v1 runs, v2 skips) and flag=true (v2 runs, v1 
 HavingState(cloudcontrolv1beta1.StateReady)
 HavingConditionTrue(cloudcontrolv1beta1.ConditionTypeReady)
 HavingDeletionTimestamp()
-HavingFinalizer(cloudcontrolv1beta1.FinalizerName)
+HavingFinalizer(api.CommonFinalizerDeletionHook)
 HavingFieldSet("status", "id")          // field is non-zero
 HavingFieldValue(val, "status", "field") // field equals value
 
@@ -272,10 +270,9 @@ IsDeleted(ctx, client, obj)
 
 ```go
 // suite_test.go
-var testFakeClock *clock.FakeClock
+var testFakeClock = clocktesting.NewFakeClock(time.Now()) // k8s.io/utils/clock/testing
 
 // BeforeSuite:
-testFakeClock = clock.NewFakeClock(time.Now())
 Expect(SetupGcpNfsBackupScheduleReconciler(infra.Registry(), env, testFakeClock)).NotTo(HaveOccurred())
 // util.SetSpeedyTimingForTests() shrinks requeue delays to ~1ms
 
@@ -288,8 +285,10 @@ By("When time advances past scheduled run", func() {
 ## Running Tests
 
 ```bash
-make test
-go test ./internal/controller/cloud-control -v
-go test ./internal/controller/cloud-resources -v
-go test ./internal/controller/cloud-control -ginkgo.focus="NfsInstance"
+make test                                            # edge feature config
+make test-ga                                         # embedded GA feature config
+make test TEST_PATH=internal/controller/cloud-control
+make test TEST_PATH=internal/controller/cloud-resources
 ```
+
+Plain `go test` skips the controller suites unless `PROJECTROOT` and `KUBEBUILDER_ASSETS` are set; `make test` sets them.

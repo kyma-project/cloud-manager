@@ -27,16 +27,27 @@ Framework: Ginkgo/Gomega BDD. Infrastructure: `pkg/testinfra`. Cloud APIs: alway
 ```go
 var _ = Describe("Feature: KCP GcpRedisCluster", func() {
     It("Scenario: Creates cluster successfully", func() {
+        gcpMock := infra.GcpMock2().NewSubscription("redis-cluster")
+        defer gcpMock.Delete()
+
         redis := &cloudcontrolv1beta1.GcpRedisCluster{}
 
         By("When resource is created", func() {
-            Eventually(CreateGcpRedisCluster).
+            Eventually(CreateKcpGcpRedisCluster).
                 WithArguments(infra.Ctx(), infra.KCP().Client(), redis, WithName("test")).
                 Should(Succeed())
         })
 
-        By("When GCP reports ACTIVE", func() {
-            infra.GcpMock().SetRedisClusterState(redis.Status.Id, "ACTIVE", "endpoint:6379")
+        By("When GCP create operation is resolved", func() {
+            Eventually(func() error {
+                it := gcpMock.ListRedisClusterOperations(infra.Ctx(), &longrunningpb.ListOperationsRequest{})
+                for op, err := it.Next(); err == nil; op, err = it.Next() {
+                    if !op.Done && op.Name != "" {
+                        return gcpMock.ResolveRedisClusterOperation(infra.Ctx(), op.Name)
+                    }
+                }
+                return fmt.Errorf("no pending operation found yet")
+            }).Should(Succeed())
         })
 
         By("Then resource becomes Ready", func() {
@@ -69,7 +80,7 @@ Two builder cases:
 - If the API type already has a `<Type>Builder` in its package, use it directly (no local builder needed)
 - Otherwise, define a local `test<Type>Builder` in the test file
 
-Use the 7 helpers — pass a builder, never a raw object:
+Use the 8 helpers — pass a builder, never a raw object:
 
 ```go
 // Valid creation
@@ -84,7 +95,7 @@ canChangeSkr("capacity can be increased", builder, func(b Builder) { b.WithCapac
 // Immutable field — expectedErrorMsg is required
 canNotChangeSkr("tier is immutable", builder, func(b Builder) { b.WithTier(BASIC_SSD) }, "tier is immutable")
 
-// KCP variants: canCreateKcp / canNotCreateKcp / canNotChangeKcp
+// KCP variants: canCreateKcp / canNotCreateKcp / canChangeKcp / canNotChangeKcp
 ```
 
 For each validated field: test a valid value, an invalid value, boundary conditions (min/max), and immutability.
@@ -122,10 +133,9 @@ When a reconciler injects `clock.Clock`, tests use a fake clock to advance time 
 
 ```go
 // Suite setup
-var testFakeClock *clock.FakeClock
+var testFakeClock = clocktesting.NewFakeClock(time.Now()) // k8s.io/utils/clock/testing
 
 // BeforeSuite:
-testFakeClock = clock.NewFakeClock(time.Now())
 Expect(SetupGcpNfsBackupScheduleReconciler(infra.Registry(), env, testFakeClock)).NotTo(HaveOccurred())
 
 // In test — advance time, then assert
@@ -143,8 +153,8 @@ Each provider has a different mock architecture — they are **not** interchange
 - **GCP mock2** (`pkg/kcp/provider/gcp/mock2/`) — use for all **new** GCP resources. Subscription-based: each test scenario calls `infra.GcpMock2().NewSubscription("prefix")` and `defer gcpMock.Delete()`. State lives in the `Store` per subscription.
 - **GCP mock** (`pkg/kcp/provider/gcp/mock/`) — old GCP resources only. Flat global state, direct mutation via `infra.GcpMock().*`.
 - **AWS mock** (`pkg/kcp/provider/aws/mock/`) — Account model: `infra.AwsMock().NewAccount()` / `defer awsAccount.Delete()`.
-- **SAP/OpenStack mock** (`pkg/kcp/provider/sap/mock/`) — Project model: `infra.SapMock().NewProject()`. No `Delete()` — random credentials provide isolation. Config methods (`AddNetwork`, `AddRouter`, `SetShareStatus`) seed pre-existing OpenStack resources.
-- **Azure mock** (`pkg/kcp/provider/azure/mock/`) — flat Server with per-resource store interfaces.
+- **SAP/OpenStack mock** (`pkg/kcp/provider/sap/mock/`) — Project model: `infra.SapMock().NewProject()`. `defer sapMock.Delete()` removes it. Config methods (`AddNetwork`, `AddRouter`, `SetShareStatus`) seed pre-existing OpenStack resources.
+- **Azure mock** (`pkg/kcp/provider/azure/mock/`) — tenant/subscription model: `infra.AzureMock().NewSubscription()` or `MockConfigs(subscriptionId, tenantId)`, with per-resource store interfaces.
 
 See `references/mock-creation.md` for implementation details for each provider.
 
@@ -164,5 +174,5 @@ See `references/mock-creation.md` for implementation details for each provider.
 ## Reference Files
 
 - `references/controller-test-patterns.md` — Suite setup, deletion testing, error conditions, SKR→KCP projection, feature flag skip guards, fake clock details
-- `references/api-validation-patterns.md` — Builder pattern, all 7 helpers with complete examples, cross-field and boundary testing
+- `references/api-validation-patterns.md` — Builder pattern, all 8 helpers with complete examples, cross-field and boundary testing
 - `references/mock-creation.md` — Dual-interface pattern, thread safety, state transitions, async operations mock

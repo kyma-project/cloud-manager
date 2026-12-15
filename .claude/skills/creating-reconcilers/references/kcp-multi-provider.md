@@ -1,7 +1,7 @@
 # KCP Multi-Provider Reconciler Pattern
 
 Use this reference when:
-- The KCP resource must be reconciled across multiple providers (AWS, GCP, Azure, OpenStack)
+- The KCP resource must be reconciled across multiple providers (AWS, GCP, Azure, OpenStack, Alicloud)
 - The reconciler lives at `pkg/kcp/{resource}/` with `pkg/kcp/provider/{provider}/{resource}/` per provider
 - You need the `types/` subpackage to break circular imports
 
@@ -10,7 +10,7 @@ Do NOT use for single-provider KCP resources — see `kcp-single-provider.md`
 ## Overview
 
 KCP reconcilers run in the Kyma Control Plane and manage cloud provider resources. They feature:
-- Provider-specific branching (AWS, GCP, Azure, OpenStack)
+- Provider-specific branching (AWS, GCP, Azure, OpenStack, Alicloud)
 - Multi-layer state hierarchy with embedding
 - Cloud client initialization via StateFactory
 
@@ -23,7 +23,7 @@ composed.State
                     └── provider/{provider}/{resource}.State
 ```
 
-> Legacy multi-provider resources (`NfsInstance`, `RedisInstance`, `IpRange`) use `focal.State` in place of `kcpcommonaction.State` at the second level. Maintain those as-is; do not introduce them in new code. See the legacy callout in `SKILL.md`.
+> Legacy multi-provider resources (`NfsInstance`, `RedisInstance`, `RedisCluster`, `IpRange`, `Network`, `VpcPeering`) use `focal.State` in place of `kcpcommonaction.State` at the second level. Maintain those as-is; do not introduce them in new code. See the legacy callout in `SKILL.md`.
 
 **What kcpcommonaction.New() loads**:
 - Subscription
@@ -31,7 +31,7 @@ composed.State
 - VpcNetwork
 - GcpSubnet
 
-**Canonical example**: `pkg/kcp/vpcnetwork/` — uses all four providers (AWS/GCP/Azure/OpenStack), making it the best reference for a new multi-provider resource.
+**Canonical example**: `pkg/kcp/vpcnetwork/` — uses all five providers (AWS/GCP/Azure/OpenStack/Alicloud), making it the best reference for a new multi-provider resource.
 
 ## Directory Structure
 
@@ -44,7 +44,7 @@ pkg/kcp/{resource}/
 │   └── state.go                      # State interface (breaks circular deps)
 ├── reconciler.go                     # Reconciler struct and newAction()
 ├── state.go                          # State struct implementation
-├── ignore.go                         # Optional: ignore key logic
+├── ignorant.go                       # Optional: ignore key logic
 └── {action}.go                       # Individual action files
 
 pkg/kcp/provider/{provider}/{resource}/
@@ -91,7 +91,7 @@ func (s *state) ObjAs{Resource}() *cloudcontrolv1beta1.{Resource} {
 
 ```go
 // pkg/kcp/provider/aws/{resource}/state.go
-package aws{resource}
+package {resource}
 
 type State struct {
     types.State        // Embed interface, not struct
@@ -112,6 +112,7 @@ func SetupVpcNetworkReconciler(
     azureStateFactory azurevpcnetwork.StateFactory,
     gcpStateFactory gcpvpcnetwork.StateFactory,
     sapStateFactory sapvpcnetwork.StateFactory,
+    alicloudStateFactory alicloudvpcnetwork.StateFactory,
 ) error {
     return NewVpcNetworkReconciler(
         vpcnetwork.New(
@@ -121,6 +122,7 @@ func SetupVpcNetworkReconciler(
             azureStateFactory,
             gcpStateFactory,
             sapStateFactory,
+            alicloudStateFactory,
         ),
     ).SetupWithManager(kcpManager)
 }
@@ -144,6 +146,7 @@ type reconciler struct {
     azureStateFactory     azurevpcnetwork.StateFactory
     gcpStateFactory       gcpvpcnetwork.StateFactory
     sapStateFactory       sapvpcnetwork.StateFactory
+    alicloudStateFactory  alicloudvpcnetwork.StateFactory
 }
 
 func New(
@@ -153,6 +156,7 @@ func New(
     azureStateFactory azurevpcnetwork.StateFactory,
     gcpStateFactory gcpvpcnetwork.StateFactory,
     sapStateFactory sapvpcnetwork.StateFactory,
+    alicloudStateFactory alicloudvpcnetwork.StateFactory,
 ) VpcNetworkReconciler {
     return &reconciler{
         composedStateFactory:  composedStateFactory,
@@ -161,6 +165,7 @@ func New(
         azureStateFactory:     azureStateFactory,
         gcpStateFactory:       gcpStateFactory,
         sapStateFactory:       sapStateFactory,
+        alicloudStateFactory:  alicloudStateFactory,
     }
 }
 
@@ -190,6 +195,7 @@ func (r *reconciler) newAction() composed.Action {
         composed.NewCase(kcpcommonaction.AzureProviderPredicate, azurevpcnetwork.New(r.azureStateFactory)),
         composed.NewCase(kcpcommonaction.GcpProviderPredicate, gcpvpcnetwork.New(r.gcpStateFactory)),
         composed.NewCase(kcpcommonaction.OpenStackProviderPredicate, sapvpcnetwork.New(r.sapStateFactory)),
+        composed.NewCase(kcpcommonaction.AlicloudProviderPredicate, alicloudvpcnetwork.New(r.alicloudStateFactory)),
     )
 
     return composed.ComposeActionsNoName(
@@ -230,13 +236,14 @@ func (r *reconciler) newAction() composed.Action {
 - `kcpcommonaction.GcpProviderPredicate`
 - `kcpcommonaction.AzureProviderPredicate`
 - `kcpcommonaction.OpenStackProviderPredicate`
+- `kcpcommonaction.AlicloudProviderPredicate`
 
 ## Provider State Pattern
 
 **File**: `pkg/kcp/provider/aws/vpcnetwork/state.go`
 
 ```go
-package awsvpcnetwork
+package vpcnetwork
 
 type State struct {
     types.State                        // Embed interface
@@ -279,7 +286,7 @@ func (f *stateFactory) NewState(ctx context.Context, baseState types.State) (con
 **File**: `pkg/kcp/provider/aws/vpcnetwork/new.go`
 
 ```go
-package awsvpcnetwork
+package vpcnetwork
 
 func New(sf StateFactory) composed.Action {
     return func(ctx context.Context, st composed.State) (error, context.Context) {

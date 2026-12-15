@@ -9,6 +9,8 @@ Accessed via `infra` in tests:
 - `infra.GcpMock2()` — GCP new mock (pkg/kcp/provider/gcp/mock2/) — use for new resources
 - `infra.AwsMock()` — AWS mock (pkg/kcp/provider/aws/mock/)
 - `infra.AzureMock()` — Azure mock (pkg/kcp/provider/azure/mock/)
+- `infra.SapMock()` — SAP/OpenStack mock (pkg/kcp/provider/sap/mock/)
+- `infra.AlicloudMock()` — Alicloud mock (pkg/kcp/provider/alicloud/mock/)
 
 ---
 
@@ -74,41 +76,35 @@ type Configs interface {
 }
 ```
 
-**3. Create storeMyResource.go** — implement both `gcpclient.MyNewResourceClient` (real API methods) and `MyNewResourceConfig` (test-control methods) on the `store` struct:
+**3. Create storeMyResource.go** — implement both `gcpclient.MyNewResourceClient` (real API methods) and `MyNewResourceConfig` (test-control methods) on the `store` struct. Add a `myResources *FilterableList[*mypb.Resource]` field to `store` and initialise it in `newStore()` (`store.go`). All methods share the store mutex `s.m`. See `storeRedisCluster.go` for a complete example:
 
 ```go
 // storeMyResource.go
 package mock2
 
-import (
-    "context"
-    "sync"
-)
-
-type myNewResourceStore struct {
-    mu        sync.Mutex
-    resources map[string]*mypb.Resource
-}
-
 // Client method — called by reconciler
-func (s *store) CreateMyResource(ctx context.Context, req *mypb.CreateRequest) (*longrunningpb.Operation, error) {
-    s.myResource.mu.Lock()
-    defer s.myResource.mu.Unlock()
+func (s *store) CreateMyResource(ctx context.Context, req *mypb.CreateRequest, _ ...gax.CallOption) (gcpclient.ResultOperation[*mypb.Resource], error) {
+    s.m.Lock()
+    defer s.m.Unlock()
+    if util.IsContextDone(ctx) {
+        return nil, ctx.Err()
+    }
 
-    r := &mypb.Resource{Name: req.Name, State: mypb.Resource_CREATING}
-    s.myResource.resources[req.Name] = r
-    opName := "operations/create-" + req.Name
-    s.addOperation(opName)
-    return &longrunningpb.Operation{Name: opName}, nil
+    // validate, build r with State CREATING, then:
+    s.myResources.Add(r, name)
+
+    opName := s.newLongRunningOperationName()
+    b := NewOperationLongRunningBuilder(opName.String(), name)
+    // set the operation metadata for the resource type on b
+    s.longRunningOperations.Add(b, opName)
+    return NewResultOperation[*mypb.Resource](b.GetOperationPB()), nil
 }
 
 // Config method — called by tests
 func (s *store) SetMyResourceState(id string, state string) {
-    s.myResource.mu.Lock()
-    defer s.myResource.mu.Unlock()
-    if r, ok := s.myResource.resources[id]; ok {
-        r.State = mypb.Resource_State(mypb.Resource_State_value[state])
-    }
+    s.m.Lock()
+    defer s.m.Unlock()
+    // find the item in s.myResources and set its state
 }
 ```
 
@@ -122,13 +118,10 @@ type Providers interface {
 }
 
 // server.go — provider returns client from the subscription's Store
-func (srv *server) MyNewResourceProvider() gcpclient.GcpClientProvider[mypb.MyNewResourceClient] {
-    return func(ctx context.Context, projectId string) (mypb.MyNewResourceClient, error) {
-        store := srv.GetSubscription(projectId)
-        if store == nil {
-            return nil, fmt.Errorf("no subscription for project %s", projectId)
-        }
-        return store, nil
+// (gcpclient.GcpClientProvider[T] is func(projectId string) T)
+func (s *server) MyNewResourceProvider() gcpclient.GcpClientProvider[mypb.MyNewResourceClient] {
+    return func(projectId string) mypb.MyNewResourceClient {
+        return s.GetSubscription(projectId)
     }
 }
 ```
@@ -137,14 +130,14 @@ func (srv *server) MyNewResourceProvider() gcpclient.GcpClientProvider[mypb.MyNe
 
 ## GCP mock (old pattern) — pkg/kcp/provider/gcp/mock/
 
-Used for older resources (VpcPeering, NfsInstance v1, IpRange v2, Scope, etc.). Flat global state — no subscriptions. State is mutated globally:
+Used for older resources (VpcPeering, ServiceUsage, ExposedData). Flat global state — no subscriptions. State is mutated globally:
 
 ```go
-infra.GcpMock().SetRedisLifeCycleState(instanceName, redispb.Instance_READY)
-infra.GcpMock().GetFilestoreInstanceByName(name)
+infra.GcpMock().SetMockVpcPeeringLifeCycleState(project, vpc, pb.NetworkPeering_ACTIVE)
+infra.GcpMock().GetMockVpcPeering(project, vpc)
 ```
 
-When adding to this mock: follow the existing dual-interface pattern in `memoryStoreClientFake.go`. Each fake implements a `*Client` interface (for reconcilers) and a `*Utils` interface (for tests), both aggregated in `Server` via `type.go`.
+When adding to this mock: follow the existing dual-interface pattern in `vpcPeeringStore.go`. Each store implements a client interface (for reconcilers) and a `*MockClientUtils`/config interface (for tests), both aggregated in `Server` via `type.go`.
 
 ---
 
@@ -156,7 +149,8 @@ AWS uses an **Account + Region** model. Each test scenario creates an account:
 awsAccount := infra.AwsMock().NewAccount()
 defer awsAccount.Delete()
 
-// Account exposes: AccountId(), Region(), and all client methods
+// Account exposes: AccountId(), Credentials(), Region(region) and the STS/Scope/Subscription clients.
+// awsAccount.Region("eu-west-1") returns an AccountRegion with all other client methods and test config.
 Eventually(CreateScopeAws).
     WithArguments(infra.Ctx(), infra, scope, awsAccount.AccountId(), ...).
     Should(Succeed())
@@ -172,20 +166,29 @@ type Server interface {
 }
 
 type Account interface {
+    StsClient
+    ScopeClient
+    SubscriptionClient
     AccountId() string
+    Credentials() AccountCredential
     Delete()
-    Clients   // all AWS client methods for this account
+    Region(region string) AccountRegion
+}
+
+type AccountRegion interface {
+    Clients   // all other AWS client methods
     Configs   // test control: VpcConfig, NfsConfig, AwsElastiCacheMockUtils, etc.
+    Region() string
 }
 ```
 
-Adding a new AWS resource: add client interface to `Clients`, add config interface to `Configs`, implement on the account struct, add a `SkrClientProvider` method to `Providers`.
+Adding a new AWS resource: add client interface to `Clients`, add config interface to `Configs`, implement on the account-region store, add a `SkrClientProvider` method to `Providers`.
 
 ---
 
 ## SAP/OpenStack mock — pkg/kcp/provider/sap/mock/
 
-SAP uses a **Project** model. Each test scenario creates a project with randomized credentials. There is **no `Delete()`** — projects accumulate in the server for the test suite's lifetime (isolation is achieved via unique random credentials).
+SAP uses a **Project** model. Each test scenario creates a project with randomized credentials. Most tests do not delete it (isolation comes from the unique random credentials); `defer sapMock.Delete()` is available.
 
 ```go
 sapMock := infra.SapMock().NewProject()
@@ -203,6 +206,7 @@ type Server interface {
     Providers                                        // provider factory methods
     NewProject() Project                             // creates isolated project
     GetProject(domainName, project, region string) Project
+    DeleteProject(p Project)
 }
 
 type Project interface {
@@ -210,8 +214,9 @@ type Project interface {
     ProjectName() string
     RegionName() string
     ProviderParams() sapclient.ProviderParams        // all three in one struct
+    Delete()
     Clients                                          // OpenStack client methods (Network, Subnet, Router, Share, Snapshot, Port)
-    Config                                           // NfsConfig: AddNetwork, AddRouter, SetShareStatus, SetSnapshotStatus
+    Config                                           // NfsConfig: AddNetwork, AddRouter, SetShareStatus, SetSnapshotStatus, DeleteNetworkWithSubnets
 }
 ```
 
@@ -243,19 +248,22 @@ Adding a new SAP resource: add client interface to `Clients` in `types.go`, add 
 
 ## Azure mock — pkg/kcp/provider/azure/mock/
 
-Azure uses a large flat interface with many store types. No account/subscription isolation — state is global per mock instance.
+Azure uses a **tenant/subscription** model with many store types per subscription.
 
 ```go
 type Server interface {
     Providers
-    // Many store interfaces: RedisInstanceStore, VpcPeeringStore, NetworkStore, ...
-    // Each store has Get/Set/Delete methods for test control
+    MockConfigs(subscription, tenant string) TenantSubscription
+    NewSubscription() TenantSubscription
+    DeleteSubscription(sub TenantSubscription)
 }
+// TenantSubscription = Clients + Configs (NetworkConfig, RedisConfig, ...) + TenantId(), SubscriptionId(), Delete()
 ```
 
-Example pattern from tests:
+Example pattern from tests (subscription from the Scope):
 ```go
-infra.AzureMock().SetRedisInstanceState(name, armredis.ProvisioningStateSucceeded)
+azureMock := infra.AzureMock().MockConfigs(scope.Spec.Scope.Azure.SubscriptionId, scope.Spec.Scope.Azure.TenantId)
+err := azureMock.AzureSetRedisInstanceState(infra.Ctx(), resourceGroupName, name, armredis.ProvisioningStateSucceeded)
 ```
 
 Providers are injected into reconcilers:
@@ -264,7 +272,7 @@ infra.AzureMock().RedisClientProvider()
 infra.AzureMock().VpcPeeringProvider()
 ```
 
-Adding a new Azure resource: add a store interface to the type list in `type.go`, implement on the server struct, add provider method.
+Adding a new Azure resource: add a store interface to the type list in `type.go`, implement it on the tenant subscription store, add provider method.
 
 ---
 
@@ -273,10 +281,10 @@ Adding a new Azure resource: add a store interface to the type list in `type.go`
 - [ ] New `Clients` entry in `types.go`
 - [ ] New `Configs` interface in `types.go` with test-control methods
 - [ ] `storeMyResource.go` implements both client and config methods on `store`
-- [ ] All client methods check `isContextCanceled(ctx)` and return `context.Canceled` if true
+- [ ] All client methods check `util.IsContextDone(ctx)` and return `ctx.Err()` if true
 - [ ] Create → resource in transitional state (CREATING, not READY/ACTIVE)
 - [ ] Operations returned as `*longrunningpb.Operation` with non-empty `Name`
 - [ ] `ResolveMyOperation` marks operation `Done=true` and transitions resource to final state
-- [ ] Provider factory in `server.go` returns `store` via `GetSubscription(projectId)`
+- [ ] Provider factory in `server.go` returns the `store` via `GetSubscription(projectId)`
 - [ ] Provider method added to `Providers` interface in `types.go`
 - [ ] Mock store initialized in `store.go` `newStore()` constructor
