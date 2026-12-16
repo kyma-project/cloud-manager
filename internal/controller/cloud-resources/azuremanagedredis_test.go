@@ -47,6 +47,7 @@ var _ = Describe("Feature: SKR AzureManagedRedis", func() {
 					infra.Ctx(), infra.SKR().Client(), amr,
 					WithName(amrName),
 					WithSkrAzureManagedRedisTier(tier),
+					WithSkrAzureManagedRedisNotifyKeyspaceEvents("KEA"),
 				).
 				Should(Succeed())
 		})
@@ -106,6 +107,9 @@ var _ = Describe("Feature: SKR AzureManagedRedis", func() {
 			Expect(kcpAMR.Spec.SKU).To(Equal(string(expected.SKU)))
 			Expect(kcpAMR.Spec.HighAvailability).To(Equal(expected.HighAvailability))
 			Expect(kcpAMR.Spec.ClusteringPolicy).To(Equal(string(expected.ClusteringPolicy)))
+
+			By("And has spec.redisConfiguration copied from SKR")
+			Expect(kcpAMR.Spec.RedisConfiguration.NotifyKeyspaceEvents).To(Equal("KEA"))
 		})
 
 		const (

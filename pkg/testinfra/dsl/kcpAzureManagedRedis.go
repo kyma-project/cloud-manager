@@ -65,6 +65,18 @@ func WithKcpAzureManagedRedisHighAvailability(ha bool) ObjAction {
 	}
 }
 
+func WithKcpAzureManagedRedisNotifyKeyspaceEvents(events string) ObjAction {
+	return &objAction{
+		f: func(obj client.Object) {
+			if amr, ok := obj.(*cloudcontrolv1beta1.AzureManagedRedis); ok {
+				amr.Spec.RedisConfiguration.NotifyKeyspaceEvents = events
+				return
+			}
+			panic(fmt.Errorf("unhandled type %T in WithKcpAzureManagedRedisNotifyKeyspaceEvents", obj))
+		},
+	}
+}
+
 func WithKcpAzureManagedRedisVpcNetwork(vpcNetworkName string) ObjAction {
 	return &objAction{
 		f: func(obj client.Object) {
