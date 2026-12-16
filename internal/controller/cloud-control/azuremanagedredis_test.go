@@ -12,7 +12,6 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/utils/ptr"
 )
 
 var _ = Describe("Feature: KCP AzureManagedRedis", func() {
@@ -359,7 +358,7 @@ var _ = Describe("Feature: KCP AzureManagedRedis", func() {
 		By("And Then Azure database has notify-keyspace-events set", func() {
 			db, err := azureMock.GetDatabase(infra.Ctx(), resourceGroupName, name, "default")
 			Expect(err).ToNot(HaveOccurred())
-			Expect(db.Properties.NotifyKeyspaceEvents).To(Equal(ptr.To("KEA")))
+			Expect(db.Properties.NotifyKeyspaceEvents).To(Equal(new("KEA")))
 		})
 
 		// DELETE
