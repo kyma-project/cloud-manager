@@ -26,6 +26,16 @@ type AzureManagedRedisSpec struct {
 	// If omitted, the SKR controller selects the default IpRange.
 	// +optional
 	IpRange IpRangeRef `json:"ipRange,omitempty"`
+
+	// +optional
+	// +kubebuilder:validation:XValidation:rule=(self == oldSelf), message="RedisConfiguration is immutable."
+	RedisConfiguration AzureManagedRedisConfiguration `json:"redisConfiguration"`
+}
+
+type AzureManagedRedisConfiguration struct {
+	// NotifyKeyspaceEvents enables Redis keyspace notifications, for example "KEA".
+	// +optional
+	NotifyKeyspaceEvents string `json:"notify-keyspace-events,omitempty"`
 }
 
 // AzureManagedRedisStatus defines the observed state of AzureManagedRedis.

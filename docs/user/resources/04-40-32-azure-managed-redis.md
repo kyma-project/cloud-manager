@@ -30,6 +30,8 @@ This table lists the parameters of **AzureManagedRedis.spec**:
 | **authSecret.extraData** | map[string]string | No | No | Additional Secret keys. Values support `{{.fieldName}}` substitution syntax (for example, `{{.host}}` or `{{.port}}`). Available field names are listed in the [Auth Secret Details](#auth-secret-details) section below. Unrecognized field names are copied as-is into the Secret. |
 | **ipRange** | object | No | No | IpRange reference. If omitted, the default IpRange is used. If the default IpRange does not exist, it will be created. |
 | **ipRange.name** | string | Yes* | No | Name of the existing IpRange to use. *Required when **ipRange** is specified. |
+| **redisConfiguration** | object | No | Yes | Redis configuration of the database. |
+| **redisConfiguration.notify-keyspace-events** | string | No | Yes | Enables Redis keyspace notifications. Uses the Redis `notify-keyspace-events` format, for example `KEA`. If omitted, keyspace notifications are disabled. |
 
 ### Tier Reference
 

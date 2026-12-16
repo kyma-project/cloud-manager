@@ -41,6 +41,16 @@ type AzureManagedRedisSpec struct {
 
 	// +kubebuilder:validation:Required
 	Scope ScopeRef `json:"scope"`
+
+	// +optional
+	// +kubebuilder:validation:XValidation:rule=(self == oldSelf), message="RedisConfiguration is immutable."
+	RedisConfiguration AzureManagedRedisConfiguration `json:"redisConfiguration"`
+}
+
+type AzureManagedRedisConfiguration struct {
+	// NotifyKeyspaceEvents enables Redis keyspace notifications, for example "KEA".
+	// +optional
+	NotifyKeyspaceEvents string `json:"notify-keyspace-events,omitempty"`
 }
 
 // AzureManagedRedisStatus defines the observed state of AzureManagedRedis.
