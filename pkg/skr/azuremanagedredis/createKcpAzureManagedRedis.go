@@ -71,6 +71,9 @@ func createKcpAzureManagedRedis(ctx context.Context, st composed.State) (error, 
 			Scope: cloudcontrolv1beta1.ScopeRef{
 				Name: state.KymaRef.Name,
 			},
+			RedisConfiguration: cloudcontrolv1beta1.AzureManagedRedisConfiguration{
+				NotifyKeyspaceEvents: amr.Spec.RedisConfiguration.NotifyKeyspaceEvents,
+			},
 		},
 	}
 
