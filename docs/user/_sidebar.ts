@@ -5,6 +5,8 @@ export default [
     { text: 'Authorizing Cloud Manager in the Remote Cloud Provider', link: './00-31-vpc-peering-authorization' }
     ] },
   { text: 'Redis', link: './00-40-redis' },
+  { text: 'Certificate', link: './00-70-certificate' },
+  { text: 'WAF Policy', link: './00-80-waf-policy' },
   { text: 'Resources', link: './resources/README', collapsed: true, items: [
     { text: 'IpRange Custom Resource', link: './resources/04-10-iprange' },
     { text: 'AwsNfsVolume Custom Resource', link: './resources/04-20-10-aws-nfs-volume' },
@@ -32,7 +34,9 @@ export default [
     { text: 'SapNfsVolumeSnapshot Custom Resource', link: './resources/04-20-51-sap-nfs-volume-snapshot' },
     { text: 'SapNfsVolumeSnapshotSchedule Custom Resource', link: './resources/04-20-52-sap-nfs-volume-snapshot-schedule' },
     { text: 'SapNfsVolumeSnapshotRestore Custom Resource', link: './resources/04-20-53-sap-nfs-volume-snapshot-restore' },
-    { text: 'AzureVpcDnsLink Custom Resource', link: './resources/04-40-40-azure-vpc-dns-link' }
+    { text: 'AzureVpcDnsLink Custom Resource', link: './resources/04-40-40-azure-vpc-dns-link' },
+    { text: 'Certificate Custom Resource', link: './resources/04-70-10-certificate' },
+    { text: 'WafPolicy Custom Resource', link: './resources/04-70-20-waf-policy' }
     ] },
   { text: 'Tutorials', link: './tutorials/README', collapsed: true, items: [
     { text: 'Using NFS in Amazon Web Services', link: './tutorials/01-20-10-aws-nfs-volume' },
@@ -50,7 +54,10 @@ export default [
     { text: 'Using AzureRedisCluster Custom Resources', link: './tutorials/01-50-30-azure-redis-cluster' },
     { text: 'Using AlicloudRedisCluster Custom Resources', link: './tutorials/01-50-40-alicloud-redis-cluster' },
     { text: 'Linking Your Kyma Network to Microsoft Azure Private DNS Zone', link: './tutorials/01-60-10-azure-dns-zone-vpc-link'},
-    { text: 'Linking Your Kyma Network to Microsoft Azure DNS Private Resolver', link: './tutorials/01-60-20-azure-dns-resolver-vpc-link'}
+    { text: 'Linking Your Kyma Network to Microsoft Azure DNS Private Resolver', link: './tutorials/01-60-20-azure-dns-resolver-vpc-link'},
+    { text: 'Using Certificate Custom Resources', link: './tutorials/01-70-10-certificate'},
+    { text: 'Exposing Applications with K8s Gateway API, ALB, and WAF — Quickstart', link: './tutorials/01-70-20-waf-policy-quickstart'},
+    { text: 'Exposing Applications with K8s Gateway API, ALB, and WAF — Step-by-Step', link: './tutorials/01-70-30-waf-policy-step-by-step'}
     ] },
   { text: 'Glossary', link: './00-10-glossary' }
 ];
