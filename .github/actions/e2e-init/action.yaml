@@ -1,6 +1,9 @@
 name: E2E Init Action
 description: Initializes the environment for E2E tests
 inputs:
+  administrators:
+    description: 'Comma-separated emails set as administrators on e2e runtimes'
+    required: true
   wif_provider:
     description: 'Full Workload Identity provider resource name'
     required: true
@@ -79,7 +82,13 @@ runs:
       env:
         OIDC_CLIENT_ID: ${{ inputs.oidc_client_id }}
         OIDC_ISSUER_URL: ${{ inputs.oidc_issuer_url }}
+        ADMINISTRATORS: ${{ inputs.administrators }}
       run: |
+        ADMINS_YAML=$(echo "$ADMINISTRATORS" | tr ', ' '\n\n' | sed '/^$/d; s/^/  - /')
+        if [ -z "$ADMINS_YAML" ]; then
+          echo "::error::administrators input is empty"
+          exit 1
+        fi
         cat <<EOF > ./tmp/e2e-config.yaml
         gardenKubeconfig: $PWD/kubeconfig-garden.yaml
         dnsBaseDomain: phx.dev.kyma.ondemand.com
@@ -105,9 +114,7 @@ runs:
         oidcClientId: $OIDC_CLIENT_ID
         oidcIssuerUrl: $OIDC_ISSUER_URL
         administrators:
-          - vladimir.andjelkoski@sap.com
-          - milos.tomic@sap.com
-          - dl_623b719a6a0d2d029907bee0@global.corp.sap
+        $ADMINS_YAML
         overwriteGardenerCredentials: true
         downloadGardenSecrets:
           cm-e2e-default-aws:

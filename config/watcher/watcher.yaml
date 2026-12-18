@@ -1,9 +1,8 @@
 # REFERENCE/SAMPLE ONLY — source of truth for the Watcher CR shape.
 #
 # cloud-manager does NOT apply this manifest. The real Watcher CR is authored in
-# the cloud-manager management-plane Helm chart
-# (github.tools.sap/kyma/management-plane-charts/cloud-manager); this file is
-# mirrored into that chart during the Phase-5 chart work.
+# the cloud-manager deployment Helm chart; this file is mirrored into that
+# chart.
 #
 # Watches ALL resources (current & future kinds) in the cloud-resources group on
 # every SKR. runtime-watcher's webhook is resource-agnostic; the moduleName is

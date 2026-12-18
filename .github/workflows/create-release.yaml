@@ -10,8 +10,8 @@ name: "Create release"
 #      attaching the sample CR and the CRD as release assets.
 #   4. Waits for the image build workflow run on that tag to succeed.
 #
-# Out of scope (stays manual, cross-repo): module-manifests PR and management-plane-charts
-# chart PR / ArgoCD deploy / SRE hand-off.
+# Out of scope (stays manual, cross-repo): module-manifests PR, deployment chart PR,
+# deploy, and SRE hand-off.
 
 on:
   workflow_dispatch:
