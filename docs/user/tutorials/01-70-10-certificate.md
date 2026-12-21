@@ -41,6 +41,7 @@ To import a basic certificate without a certificate chain, follow these steps:
    spec:
      secretRef:
        name: my-tls-secret
+       namespace: default
    EOF
    ```
 
@@ -95,6 +96,7 @@ To import a certificate with a complete certificate chain (including intermediat
    spec:
      secretRef:
        name: my-tls-secret-with-chain
+       namespace: default
    EOF
    ```
 

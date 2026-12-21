@@ -7,8 +7,8 @@ Currently, only AWS is supported: certificates are imported into AWS Certificate
 The Certificate CR references a Kubernetes Secret that must contain the certificate and private key in PEM format.
 Optionally, you can include a certificate chain (intermediate certificates) to establish a complete chain of trust.
 
-When creating a Certificate, only the `secretRef` field is mandatory.
-It specifies the name of the Secret containing the certificate data.
+When creating a Certificate, the `secretRef.name` and `secretRef.namespace` fields are mandatory.
+It specifies the name and namespace of the Secret containing the certificate data.
 
 ## Certificate Data Requirements
 
@@ -32,10 +32,11 @@ When you delete a Certificate CR, Cloud Manager removes the certificate from the
 
 This table lists the parameters of Certificate, together with their descriptions:
 
-| Parameter          | Type   | Description                                                                                                      |
-| ------------------ | ------ | ---------------------------------------------------------------------------------------------------------------- |
-| **secretRef**      | object | Required. Reference to a Secret containing certificate data.                                                     |
-| **secretRef.name** | string | Required. Name of the Secret containing `tls.crt`, `tls.key`, and optionally `ca.crt` keys.                     |
+| Parameter               | Type   | Description                                                                                                      |
+| ----------------------- | ------ | ---------------------------------------------------------------------------------------------------------------- |
+| **secretRef**           | object | Required. Reference to a Secret containing certificate data.                                                     |
+| **secretRef.name**      | string | Required. Name of the Secret containing `tls.crt`, `tls.key`, and optionally `ca.crt` keys.                     |
+| **secretRef.namespace** | string | Required. Namespace of the Secret. The Certificate is cluster-scoped, so the namespace must be specified explicitly. |
 
 ## Status Fields
 
@@ -61,6 +62,7 @@ metadata:
 spec:
   secretRef:
     name: my-app-tls-secret
+    namespace: my-namespace
 ```
 
 ### Complete Example with Certificate Chain
@@ -84,6 +86,7 @@ metadata:
 spec:
   secretRef:
     name: my-app-tls-secret
+    namespace: my-namespace
 ```
 
 After the certificate is imported, you can view its status:
