@@ -44,8 +44,9 @@ The WafPolicy status includes the following fields:
 | -------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
 | **id**         | string | Cloud Manager internal identifier for the WafPolicy resource.                                                         |
 | **providerId** | string | Provider-specific resource identifier. On AWS, this is the WebACL ARN used in the ALB `wafv2-acl-arn` annotation.    |
-| **state**      | string | Current state. Possible values: `Processing`, `Ready`, `Deleting`, `Error`.                                           |
 | **conditions** | array  | Standard Kubernetes conditions array. Includes a `Ready` condition with detailed status information.                  |
+
+The `STATE` column shown by `kubectl get wafpolicy` is derived from the `Ready` condition's reason — it is not a stored status field. Possible values: `Processing`, `Ready`, `Deleting`, `Error`.
 
 ## Sample Custom Resource
 
@@ -112,8 +113,8 @@ kubectl get wafpolicy my-app-waf
 Expected output:
 
 ```console
-NAME          STATE   AGE
-my-app-waf    Ready   3m
+NAME          STATE   PROVIDERID                                                                      AGE
+my-app-waf    Ready   arn:aws:wafv2:us-east-1:123456789012:regional/webacl/my-app-waf/...            3m
 ```
 
 Retrieve the WebACL ARN for use in ALB annotations:

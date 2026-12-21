@@ -45,8 +45,9 @@ The Certificate status includes the following fields:
 | -------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
 | **id**         | string | Cloud Manager internal identifier for the certificate resource.                                                       |
 | **providerId** | string | Provider-specific resource identifier (for example, the AWS ACM certificate ARN).                                    |
-| **state**      | string | Current state of the certificate. Possible values: `Processing`, `Ready`, `Deleting`, `Error`.                        |
 | **conditions** | array  | Standard Kubernetes conditions array. Includes a `Ready` condition with detailed status information.                  |
+
+The `STATE` column shown by `kubectl get certificate` is derived from the `Ready` condition's reason — it is not a stored status field. Possible values: `Processing`, `Ready`, `Deleting`, `Error`.
 
 ## Sample Custom Resource
 

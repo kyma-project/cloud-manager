@@ -8,7 +8,7 @@ The guide builds up the stack in stages with a testable checkpoint at each one, 
 
 * You have the Cloud Manager module added (provides `Certificate` and `WafPolicy` CRDs).
 * The Kyma Istio module is enabled (enabled by default; installs K8s Gateway API CRDs and provisions the `istio` GatewayClass).
-* You have a valid domain covered by a Gardener DNSProvider.
+* You have a valid domain covered by a Gardener DNSProvider. Setting it up requires two resources in the cluster: a `Secret` holding the provider credentials and a `DNSProvider` resource that references it. See Stage 0 below for step-by-step instructions using GCP Cloud DNS; the same two-resource pattern applies to other providers (AWS Route 53, Azure DNS, etc.) — substitute the appropriate `type` and credential key.
 
 ## Architecture  <!-- {docsify-ignore} -->
 
@@ -35,6 +35,7 @@ When a Gateway with `gatewayClassName: istio` is created, Istio's Gateway API de
 
 | Stage | What it builds | Test checkpoint |
 |-------|---------------|-----------------|
+| 0 | Custom domain — GCP SA Secret + DNSProvider | DNSProvider Ready |
 | A | Namespace, TLS cert, apps, Gateways, HTTPRoutes | App pods running 2/2 |
 | B | DNSEntries → NLBs | HTTPS via domain through NLBs |
 | C | ALB Ingresses (HTTP only) | HTTP via ALB hostnames + Host header |
@@ -52,7 +53,66 @@ When a Gateway with `gatewayClassName: istio` is created, Istio's Gateway API de
 ```bash
 export DOMAIN="custom.phx.dev.kyma.ondemand.com"
 export NAMESPACE="store"
+echo "Domain: $DOMAIN  Namespace: $NAMESPACE"
 ```
+
+---
+
+## Stage 0: Custom Domain Setup
+
+Skip this stage if a `DNSProvider` covering `${DOMAIN}` already exists in the cluster.
+
+The steps below use GCP Cloud DNS. For other providers substitute the appropriate `type` field and credential key name.
+
+### Step 0.1: Create the GCP service account Secret
+
+The DNSProvider needs a GCP service account key with DNS administrator permissions on the Cloud DNS zone.
+
+```bash
+export DNS_PROVIDER_NAME="gcp-clouddns-provider"
+export DNS_PROVIDER_NAMESPACE="default"
+export GCP_SA_JSON_PATH="/path/to/sa.json"
+```
+
+```bash
+kubectl create secret generic ${DNS_PROVIDER_NAME} \
+  --namespace=${DNS_PROVIDER_NAMESPACE} \
+  --from-file=serviceaccount.json=${GCP_SA_JSON_PATH}
+```
+
+> [!NOTE]
+> The key name must be `serviceaccount.json` — the Gardener DNS controller for `google-clouddns` requires this exact key.
+
+### Step 0.2: Create the DNSProvider
+
+```bash
+kubectl apply -f - <<EOF
+apiVersion: dns.gardener.cloud/v1alpha1
+kind: DNSProvider
+metadata:
+  annotations:
+    dns.gardener.cloud/class: garden
+  name: ${DNS_PROVIDER_NAME}
+  namespace: ${DNS_PROVIDER_NAMESPACE}
+spec:
+  domains:
+    include:
+    - ${DOMAIN}
+  secretRef:
+    name: ${DNS_PROVIDER_NAME}
+  type: google-clouddns
+EOF
+```
+
+```bash
+kubectl wait --for=condition=Ready dnsprovider/${DNS_PROVIDER_NAME} \
+  -n ${DNS_PROVIDER_NAMESPACE} --timeout=2m
+```
+
+> [!NOTE]
+> The `dns.gardener.cloud/class: garden` annotation tells the Gardener DNS controller to pick up this provider. Without it the provider is ignored.
+>
+> **GCP DNS note:** GCP Cloud DNS does not support CNAME records for ELB hostnames. When creating `DNSEntry` resources that target ALB or NLB hostnames (Stages B and D), add the annotation `dns.gardener.cloud/resolve-targets-to-addresses: "true"` to each `DNSEntry`. The DNS controller resolves the hostname to IPs and writes A records. Keep TTL low (120s) as ALB IPs change over time.
 
 ---
 

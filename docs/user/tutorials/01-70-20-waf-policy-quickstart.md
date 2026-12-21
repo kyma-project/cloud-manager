@@ -10,7 +10,7 @@ For a step-by-step guide with incremental checkpoints at each stage, see [Exposi
 
 * You have the Cloud Manager module added (provides `Certificate` and `WafPolicy` CRDs).
 * The Kyma Istio module is enabled (enabled by default; installs K8s Gateway API CRDs and provisions the `istio` GatewayClass).
-* You have a valid domain covered by a Gardener DNSProvider.
+* You have a valid domain covered by a Gardener DNSProvider. Setting it up requires two resources in the cluster: a `Secret` holding the provider credentials and a `DNSProvider` resource that references it. See Step 0 below for step-by-step instructions using GCP Cloud DNS; the same two-resource pattern applies to other providers (AWS Route 53, Azure DNS, etc.) — substitute the appropriate `type` and credential key.
 
 ## Architecture  <!-- {docsify-ignore} -->
 
@@ -41,7 +41,60 @@ HTTPRoute → <app> Service (ClusterIP) → <app> Pod (2/2 with Istio sidecar)
 ```bash
 export DOMAIN="custom.phx.dev.kyma.ondemand.com"
 export NAMESPACE="store"
+echo "Domain: $DOMAIN  Namespace: $NAMESPACE"
 ```
+
+### Step 0: Custom Domain Setup
+
+Skip if a `DNSProvider` covering `${DOMAIN}` already exists in the cluster.
+
+The steps below use GCP Cloud DNS. For other providers substitute the appropriate `type` field and credential key name.
+
+```bash
+export DNS_PROVIDER_NAME="gcp-clouddns-provider"
+export DNS_PROVIDER_NAMESPACE="default"
+export GCP_SA_JSON_PATH="/path/to/sa.json"
+```
+
+Create a Secret from the GCP service account JSON file:
+
+```bash
+kubectl create secret generic ${DNS_PROVIDER_NAME} \
+  --namespace=${DNS_PROVIDER_NAMESPACE} \
+  --from-file=serviceaccount.json=${GCP_SA_JSON_PATH}
+```
+
+> [!NOTE]
+> The key name must be `serviceaccount.json` — the Gardener DNS controller for `google-clouddns` requires this exact key.
+
+Register the DNS provider:
+
+```bash
+kubectl apply -f - <<EOF
+apiVersion: dns.gardener.cloud/v1alpha1
+kind: DNSProvider
+metadata:
+  annotations:
+    dns.gardener.cloud/class: garden
+  name: ${DNS_PROVIDER_NAME}
+  namespace: ${DNS_PROVIDER_NAMESPACE}
+spec:
+  domains:
+    include:
+    - ${DOMAIN}
+  secretRef:
+    name: ${DNS_PROVIDER_NAME}
+  type: google-clouddns
+EOF
+```
+
+```bash
+kubectl wait --for=condition=Ready dnsprovider/${DNS_PROVIDER_NAME} \
+  -n ${DNS_PROVIDER_NAMESPACE} --timeout=2m
+```
+
+> [!NOTE]
+> GCP cannot create CNAME records for ELB hostnames. Add `dns.gardener.cloud/resolve-targets-to-addresses: "true"` to each `DNSEntry` (Step 6) so the DNS controller writes A records instead.
 
 ### Step 1: Create namespace
 
@@ -565,6 +618,11 @@ Wait for DNS:
 kubectl wait --for=jsonpath='{.status.state}'=Ready dnsentry/store dnsentry/backoffice \
   -n kyma-system --timeout=2m
 ```
+
+> [!NOTE]
+> The `dns.gardener.cloud/class: garden` annotation routes entries to whichever `DNSProvider` covers `${DOMAIN}`. On AWS, ELB hostnames are used directly as targets — no IP resolution required.
+>
+> **GCP DNS provider:** Add the annotation `dns.gardener.cloud/resolve-targets-to-addresses: "true"` to each DNSEntry — the GCP DNS provider cannot create CNAME records for ELB hostnames and requires IP addresses. The DNS controller resolves the hostname to IPs and writes A records. Keep TTL low (120s) as ALB IPs are not stable.
 
 ### Step 7: Verify
 
