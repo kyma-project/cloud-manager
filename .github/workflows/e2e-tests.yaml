@@ -9,6 +9,7 @@ run-name: E2E tests ${{ inputs.provider }} ${{ inputs.tags }} ${{ inputs.feature
 #   GCP_GARDEN_KUBECONFIG_SECRET - Name of the Secret Manager secret holding the Garden kubeconfig
 #   OIDC_CLIENT_ID               - Gardener OIDC client identifier
 #   OIDC_ISSUER_URL              - Gardener OIDC issuer endpoint (e.g., https://dex.canary.gardener.cloud.sap)
+#   E2E_ADMINISTRATORS           - Comma-separated emails set as administrators on e2e runtimes
 
 on:
   workflow_dispatch:
@@ -84,6 +85,7 @@ jobs:
           [ -z "${{ vars.GCP_WIF_PROVIDER }}" ] && MISSING="$MISSING GCP_WIF_PROVIDER"
           [ -z "${{ vars.GCP_PROJECT_ID }}" ] && MISSING="$MISSING GCP_PROJECT_ID"
           [ -z "${{ vars.GCP_GARDEN_KUBECONFIG_SECRET }}" ] && MISSING="$MISSING GCP_GARDEN_KUBECONFIG_SECRET"
+          [ -z "${{ vars.E2E_ADMINISTRATORS }}" ] && MISSING="$MISSING E2E_ADMINISTRATORS"
 
           if [ -n "$MISSING" ]; then
             echo "::error::❌ Missing required configuration:$MISSING"
@@ -124,6 +126,7 @@ jobs:
         uses: ./.github/actions/e2e-init
         id: e2e-init
         with:
+          administrators: ${{ vars.E2E_ADMINISTRATORS }}
           wif_provider: ${{ vars.GCP_WIF_PROVIDER }}
           gcp_project_id: ${{ vars.GCP_PROJECT_ID }}
           gcp_secret_name: ${{ vars.GCP_GARDEN_KUBECONFIG_SECRET }}
