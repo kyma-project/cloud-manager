@@ -19,6 +19,14 @@ inputs:
   oidc_issuer_url:
     description: 'OIDC issuer URL'
     required: true
+  aws_role_to_assume:
+    description: 'ARN of the AWS role to assume via GitHub OIDC (peering target role). Empty skips the AWS login.'
+    required: false
+    default: ''
+  aws_region:
+    description: 'AWS region used for the OIDC login and as the default region for tf AWS provider'
+    required: false
+    default: ''
   feature_flag_file:
     description: 'Feature flag configuration file path'
     required: false
@@ -43,6 +51,15 @@ runs:
       with:
         project_id: ${{ inputs.gcp_project_id }}
         workload_identity_provider: ${{ inputs.wif_provider }}
+
+    - name: Authenticate to AWS
+      if: ${{ inputs.aws_role_to_assume != '' }}
+      uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+      with:
+        role-to-assume: ${{ inputs.aws_role_to_assume }}
+        aws-region: ${{ inputs.aws_region }}
+        role-duration-seconds: 14400
+        role-session-name: gh-e2e-${{ github.run_id }}-${{ github.run_attempt }}
 
     - name: Fetch Garden kubeconfig from Secret Manager
       id: garden-kubeconfig
@@ -110,6 +127,8 @@ runs:
           - name: sap-phx-alicloud-dev-cloud-manager
             provider: alicloud
             isDefault: true
+        cloudCredentials:
+          aws: environment
         networkOwner: gardener
         oidcClientId: $OIDC_CLIENT_ID
         oidcIssuerUrl: $OIDC_ISSUER_URL

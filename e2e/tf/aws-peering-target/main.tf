@@ -7,6 +7,8 @@ locals {
 
 data "aws_caller_identity" "current" {}
 
+data "aws_region" "current" {}
+
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
@@ -90,7 +92,7 @@ data "aws_ami" "ubuntu" {
 }
 
 resource "aws_instance" "vm" {
-  depends_on = [ aws_internet_gateway.igw ]
+  depends_on                  = [aws_internet_gateway.igw]
   ami                         = data.aws_ami.ubuntu.id
   instance_type               = var.instance_type
   subnet_id                   = aws_subnet.public.id

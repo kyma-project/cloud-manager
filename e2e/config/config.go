@@ -22,6 +22,17 @@ const (
 	NetworkOwnerGardener = NetworkOwner("gardener")
 )
 
+type CloudCredentialsMode string
+
+const (
+	// CloudCredentialsModeGarden loads cloud credentials from the provider's default Garden subscription binding
+	// and injects them into the tf child process. This is the default.
+	CloudCredentialsModeGarden = CloudCredentialsMode("garden")
+	// CloudCredentialsModeEnvironment does not read the Garden binding and injects nothing. The tf provider
+	// resolves credentials and region through its standard credential chain from the inherited process environment.
+	CloudCredentialsModeEnvironment = CloudCredentialsMode("environment")
+)
+
 type ConfigType struct {
 	GardenKubeconfig string `yaml:"gardenKubeconfig" json:"gardenKubeconfig"`
 
@@ -33,6 +44,10 @@ type ConfigType struct {
 	SkrNamespace    string `yaml:"skrNamespace" json:"skrNamespace"`
 
 	Subscriptions Subscriptions `yaml:"subscriptions" json:"subscriptions"`
+
+	// CloudCredentials maps provider name (aws, azure, gcp, alicloud) to the source of its tf credentials.
+	// Absent provider defaults to garden.
+	CloudCredentials map[string]CloudCredentialsMode `yaml:"cloudCredentials" json:"cloudCredentials"`
 
 	NetworkOwner NetworkOwner `yaml:"networkOwner" json:"networkOwner"`
 
@@ -62,6 +77,20 @@ type ModuleConfig struct {
 	Version    string `yaml:"version" json:"version"`
 	Default    string `yaml:"default" json:"default"`
 	Manifest   string `yaml:"manifest" json:"manifest"`
+}
+
+// GetCloudCredentialsMode returns the credentials mode for the provider, defaulting to garden.
+func (c *ConfigType) GetCloudCredentialsMode(provider cloudcontrolv1beta1.ProviderType) (CloudCredentialsMode, error) {
+	mode, ok := c.CloudCredentials[string(provider)]
+	if !ok || mode == "" {
+		return CloudCredentialsModeGarden, nil
+	}
+	switch mode {
+	case CloudCredentialsModeGarden, CloudCredentialsModeEnvironment:
+		return mode, nil
+	default:
+		return "", fmt.Errorf("unknown cloudCredentials mode %q for provider %s, supported: %s, %s", mode, provider, CloudCredentialsModeGarden, CloudCredentialsModeEnvironment)
+	}
 }
 
 func (c *ConfigType) AfterConfigLoaded() {

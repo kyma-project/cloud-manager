@@ -1,9 +1,3 @@
-variable "region" {
-  description = "AWS region to deploy into"
-  type        = string
-  default     = "us-east-1"
-}
-
 variable "name" {
   type        = string
   description = "Name to use for all resources if not otherwise specified."
@@ -45,9 +39,9 @@ variable "vpc_cidr" {
 
 variable "public_subnet_cidr" {
   description = "Public subnet CIDR block"
-  type = string
-  nullable = true
-  default = null
+  type        = string
+  nullable    = true
+  default     = null
 }
 
 variable "instance_type" {

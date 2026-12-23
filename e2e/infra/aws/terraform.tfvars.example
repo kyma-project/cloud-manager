@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars (gitignored, auto-loaded by tofu, also at init) and fill in.
+state_gcs_bucket       = "<gcs-bucket-for-tofu-state>"
+aws_account_id         = "<12-digit-aws-account-id>"
+garden_kubeconfig_path = "~/path/to/user-garden-kubeconfig.yaml"

@@ -61,6 +61,8 @@ Drives a one-shot terraform workspace: builds it, destroys any previous state, r
 | `--var` |   | no, repeatable | Input variable in `key="value"` (or `key=123`) form. |
 | `--confirm-delete` | `-c` | no | Pause and wait for `[enter]` before the final `destroy`. |
 
+Credentials are controlled by the `cloudCredentials` key in the e2e config: a map from provider name (`aws`, `azure`, `gcp`, `alicloud`) to the credentials source. `garden` (default, also used when the provider is absent) loads credentials from the provider's default Garden subscription binding and injects them into the tf process. `environment` neither reads the Garden binding nor injects anything; tf uses its standard provider credential chain (including region) from the inherited process environment, e.g. an AWS profile/SSO session locally or `configure-aws-credentials` in CI. An unknown value fails cloud creation.
+
 Source: [cloudTf.go](./cloudTf.go)
 
 ---
