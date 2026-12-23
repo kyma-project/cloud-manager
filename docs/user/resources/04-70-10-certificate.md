@@ -1,14 +1,10 @@
 # Certificate Custom Resource
 
-The `certificate.cloud-resources.kyma-project.io` is a cluster-scoped custom resource (CR).
-It imports SSL/TLS certificates from Kubernetes Secrets into your cloud provider's certificate management service.
-Currently, only AWS is supported: certificates are imported into AWS Certificate Manager (ACM) and become available for use with AWS services such as Application Load Balancers, API Gateway, and CloudFront.
+The `certificate.cloud-resources.kyma-project.io` is a cluster-scoped custom resource (CR). It imports SSL/TLS certificates from Kubernetes Secrets into your cloud provider's certificate management service. Currently, only AWS is supported: certificates are imported into AWS Certificate Manager (ACM) and become available for use with AWS services such as Application Load Balancers, API Gateway, and CloudFront.
 
-The Certificate CR references a Kubernetes Secret that must contain the certificate and private key in PEM format.
-Optionally, you can include a certificate chain (intermediate certificates) to establish a complete chain of trust.
+The Certificate CR references a Kubernetes Secret that must contain the certificate and private key in PEM format. Optionally, you can include a certificate chain (intermediate certificates) to establish a complete chain of trust.
 
-When creating a Certificate, the `secretRef.name` and `secretRef.namespace` fields are mandatory.
-It specifies the name and namespace of the Secret containing the certificate data.
+When creating a Certificate, the `secretRef.name` and `secretRef.namespace` fields are mandatory. They specify the name and namespace of the Secret containing the certificate data.
 
 ## Certificate Data Requirements
 
@@ -44,11 +40,12 @@ The Certificate status includes the following fields:
 
 | Field          | Type   | Description                                                                                                           |
 | -------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
-| **id**         | string | Cloud Manager internal identifier for the certificate resource.                                                       |
+| **id**         | string | Cloud Manager internal identifier for the Certificate resource.                                                       |
 | **providerId** | string | Provider-specific resource identifier (for example, the AWS ACM certificate ARN).                                    |
 | **conditions** | array  | Standard Kubernetes conditions array. Includes a `Ready` condition with detailed status information.                  |
 
-The `STATE` column shown by `kubectl get certificate` is derived from the `Ready` condition's reason — it is not a stored status field. Possible values: `Processing`, `Ready`, `Deleting`, `Error`.
+> [!NOTE]
+> The `STATE` column shown by `kubectl get certificate` is derived from the `Ready` condition's reason — it is not a stored status field. Possible values: `Processing`, `Ready`, `Deleting`, `Error`.
 
 ## Sample Custom Resource
 
@@ -67,7 +64,7 @@ spec:
 
 ### Complete Example with Certificate Chain
 
-First, create a Secret with the certificate data:
+1. Create a Secret with the certificate data:
 
 ```bash
 kubectl create secret generic my-app-tls-secret \
@@ -76,7 +73,7 @@ kubectl create secret generic my-app-tls-secret \
   --from-file=ca.crt=./ca-bundle.crt
 ```
 
-Then, create the Certificate CR:
+2. Create the Certificate CR:
 
 ```yaml
 apiVersion: cloud-resources.kyma-project.io/v1beta1
@@ -89,7 +86,7 @@ spec:
     namespace: my-namespace
 ```
 
-After the certificate is imported, you can view its status:
+3. After the certificate is imported, you can view its status:
 
 ```bash
 kubectl get certificate my-app-certificate-with-chain

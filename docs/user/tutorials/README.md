@@ -32,5 +32,5 @@ Browse the Cloud Manager tutorials to learn how to create and use cloud resource
 * Certificate
   * [Using Certificate Custom Resources](./01-70-10-certificate.md)
 * WAF Policy
-  * [Exposing Applications with K8s Gateway API, ALB, and WAF — Quickstart](./01-70-20-waf-policy-quickstart.md)
-  * [Exposing Applications with K8s Gateway API, ALB, and WAF — Step-by-Step](./01-70-30-waf-policy-step-by-step.md)
+  * [Exposing Applications with Kubernetes Gateway API, ALB, and WAF — Quickstart](./01-70-20-waf-policy-quickstart.md)
+  * [Exposing Applications with Kubernetes Gateway API, ALB, and WAF — Step-by-Step](./01-70-30-waf-policy-step-by-step.md)

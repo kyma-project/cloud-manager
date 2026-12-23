@@ -2,7 +2,7 @@
 
 Use the Cloud Manager module to import SSL/TLS certificates into cloud provider certificate management services.
 
-The Cloud Manager module allows you to import SSL/TLS certificates from Kubernetes Secrets into the certificate management service of your cloud provider, making them available for use with cloud load balancers and other services.
+With the Cloud Manager module, you can import SSL/TLS certificates from Kubernetes Secrets into the certificate management service of your cloud provider, making them available for use with cloud load balancers and other services.
 
 ## Cloud Providers
 

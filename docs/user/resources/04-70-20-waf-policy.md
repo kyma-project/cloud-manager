@@ -1,10 +1,8 @@
 # WafPolicy Custom Resource
 
-The `wafpolicy.cloud-resources.kyma-project.io` is a cluster-scoped custom resource (CR).
-It creates an AWS WAF v2 WebACL from a JSON payload and exposes the WebACL ARN in its status so it can be attached to an ALB Ingress.
+The `wafpolicy.cloud-resources.kyma-project.io` is a cluster-scoped custom resource (CR). It creates an AWS WAF v2 WebACL from a JSON payload and exposes the WebACL ARN in its status so it can be attached to an ALB Ingress.
 
-The WafPolicy CR holds the full WebACL configuration in a single `spec.payload` field.
-The payload is passed directly to the AWS WAF `CreateWebACL` / `UpdateWebACL` API, so it must conform to the [AWS WAF v2 WebACL structure](https://docs.aws.amazon.com/waf/latest/APIReference/API_CreateWebACL.html), excluding the `Name` and `Scope` fields which are set automatically by Cloud Manager.
+The WafPolicy CR holds the full WebACL configuration in a single `spec.payload` field. The payload is passed directly to the AWS WAF `CreateWebACL` / `UpdateWebACL` API, so it must conform to the [AWS WAF v2 WebACL structure](https://docs.aws.amazon.com/waf/latest/APIReference/API_CreateWebACL.html), excluding the `Name` and `Scope` fields which are set automatically by Cloud Manager.
 
 When creating a WafPolicy, only the `spec.payload` field is required.
 
@@ -20,8 +18,7 @@ The `Name` and `Scope` fields must **not** be included — Cloud Manager sets th
 
 ## WAF Attachment
 
-Cloud Manager creates and manages the WebACL but does not attach it to any load balancer.
-After the WafPolicy reaches `Ready` state, attach the WebACL to an ALB Ingress using the `alb.ingress.kubernetes.io/wafv2-acl-arn` annotation:
+Cloud Manager creates and manages the WebACL but does not attach it to any load balancer. After the WafPolicy reaches the `Ready` state, attach the WebACL to an ALB Ingress using the `alb.ingress.kubernetes.io/wafv2-acl-arn` annotation:
 
 ```yaml
 annotations:
@@ -46,7 +43,8 @@ The WafPolicy status includes the following fields:
 | **providerId** | string | Provider-specific resource identifier. On AWS, this is the WebACL ARN used in the ALB `wafv2-acl-arn` annotation.    |
 | **conditions** | array  | Standard Kubernetes conditions array. Includes a `Ready` condition with detailed status information.                  |
 
-The `STATE` column shown by `kubectl get wafpolicy` is derived from the `Ready` condition's reason — it is not a stored status field. Possible values: `Processing`, `Ready`, `Deleting`, `Error`.
+> [!NOTE]
+> The `STATE` column shown by `kubectl get wafpolicy` is derived from the `Ready` condition's reason — it is not a stored status field. Possible values: `Processing`, `Ready`, `Deleting`, `Error`.
 
 ## Sample Custom Resource
 
@@ -104,7 +102,7 @@ spec:
     }
 ```
 
-After the WebACL is created, view the status:
+To view the status of the WebACL after it is created, run:
 
 ```bash
 kubectl get wafpolicy my-app-waf
@@ -117,7 +115,7 @@ NAME          STATE   PROVIDERID                                                
 my-app-waf    Ready   arn:aws:wafv2:us-east-1:123456789012:regional/webacl/my-app-waf/...            3m
 ```
 
-Retrieve the WebACL ARN for use in ALB annotations:
+To retrieve the WebACL ARN for use in ALB annotations, run:
 
 ```bash
 kubectl get wafpolicy my-app-waf -o jsonpath='{.status.providerId}'

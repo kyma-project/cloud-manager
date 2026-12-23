@@ -2,7 +2,7 @@
 
 Use the Cloud Manager module to create and attach Web Application Firewall (WAF) policies to your cloud load balancers.
 
-The Cloud Manager module allows you to provision WAF WebACLs through Kubernetes custom resources, using the cloud provider's native WAF service to protect your applications from common web threats.
+With the Cloud Manager module, you can provision WAF WebACLs through Kubernetes custom resources, using the cloud provider's native WAF service to protect your applications from common web threats.
 
 ## Cloud Providers
 
@@ -33,6 +33,6 @@ WafPolicy is a cluster-scoped CR. Once you create a WafPolicy resource, Cloud Ma
 
 ## Related Information
 
-* [Exposing Applications with K8s Gateway API, ALB, and WAF — Quickstart](./tutorials/01-70-20-waf-policy-quickstart.md)
-* [Exposing Applications with K8s Gateway API, ALB, and WAF — Step-by-Step](./tutorials/01-70-30-waf-policy-step-by-step.md)
+* [Exposing Applications with Kubernetes Gateway API, ALB, and WAF — Quickstart](./tutorials/01-70-20-waf-policy-quickstart.md)
+* [Exposing Applications with Kubernetes Gateway API, ALB, and WAF — Step-by-Step](./tutorials/01-70-30-waf-policy-step-by-step.md)
 * [Cloud Manager Resources: WafPolicy](./resources/README.md#waf-policy-resources)

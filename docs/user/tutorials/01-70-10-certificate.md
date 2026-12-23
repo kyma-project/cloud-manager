@@ -1,6 +1,6 @@
 # Using Certificate Custom Resources
 
-The Cloud Manager module offers a Certificate Custom Resource Definition (CRD). When you apply a Certificate custom resource (CR), it imports your SSL/TLS certificate from a Kubernetes Secret into the cloud provider's certificate management service, making it available for use with cloud services.
+The Cloud Manager module offers a Certificate CustomResourceDefinition (CRD). When you apply a Certificate custom resource (CR), it imports your SSL/TLS certificate from a Kubernetes Secret into the cloud provider's certificate management service, making it available for use with cloud services.
 
 Currently, only AWS is supported: certificates are imported into AWS Certificate Manager (ACM).
 
@@ -126,7 +126,7 @@ To import a certificate with a complete certificate chain (including intermediat
 
 ### Renewing a Certificate
 
-When your certificate needs to be renewed:
+To renew your certificate, follow these steps:
 
 1. Update the Secret with the new certificate data.
 
@@ -150,7 +150,7 @@ When your certificate needs to be renewed:
 
 ### Deleting a Certificate
 
-To remove a certificate from the cloud provider's certificate service:
+To remove a certificate from the cloud provider's certificate service, follow these steps:
 
 1. Delete the Certificate CR.
 
@@ -159,7 +159,7 @@ To remove a certificate from the cloud provider's certificate service:
    ```
 
    > [!NOTE]
-   > If the certificate is still in use by cloud resources (such as a load balancer), the deletion will be blocked. You must first remove the certificate from all cloud resources before the Certificate can be deleted.
+   > If the certificate is still in use by cloud resources (such as a load balancer), the deletion is blocked. You must first remove the certificate from all cloud resources before the Certificate can be deleted.
 
 2. Optionally, delete the Secret if it's no longer needed.
 

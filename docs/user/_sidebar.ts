@@ -56,8 +56,8 @@ export default [
     { text: 'Linking Your Kyma Network to Microsoft Azure Private DNS Zone', link: './tutorials/01-60-10-azure-dns-zone-vpc-link'},
     { text: 'Linking Your Kyma Network to Microsoft Azure DNS Private Resolver', link: './tutorials/01-60-20-azure-dns-resolver-vpc-link'},
     { text: 'Using Certificate Custom Resources', link: './tutorials/01-70-10-certificate'},
-    { text: 'Exposing Applications with K8s Gateway API, ALB, and WAF — Quickstart', link: './tutorials/01-70-20-waf-policy-quickstart'},
-    { text: 'Exposing Applications with K8s Gateway API, ALB, and WAF — Step-by-Step', link: './tutorials/01-70-30-waf-policy-step-by-step'}
+    { text: 'Exposing Applications with Kubernetes Gateway API, ALB, and WAF — Quickstart', link: './tutorials/01-70-20-waf-policy-quickstart'},
+    { text: 'Exposing Applications with Kubernetes Gateway API, ALB, and WAF — Step-by-Step', link: './tutorials/01-70-30-waf-policy-step-by-step'}
     ] },
   { text: 'Glossary', link: './00-10-glossary' }
 ];
