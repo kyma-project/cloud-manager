@@ -1,13 +1,13 @@
-# Exposing Applications with K8s Gateway API, ALB, and WAF — Step-by-Step
+# Exposing Applications with Kubernetes Gateway API, ALB, and WAF — Step-by-Step
 
-This guide deploys two applications (`store` and `backoffice`) on a Kyma cluster and exposes them through dedicated Istio ingress gateways using the Kubernetes Gateway API, with an AWS ALB per app providing HTTPS termination, HTTP→HTTPS redirect, end-to-end TLS, and AWS WAF protection.
+This guide deploys two applications (`store` and `backoffice`) in a Kyma cluster and exposes them through dedicated Istio ingress gateways using the Kubernetes Gateway API, with an AWS ALB per app providing HTTPS termination, HTTP→HTTPS redirect, end-to-end TLS, and AWS WAF protection.
 
-The guide builds up the stack in stages with a testable checkpoint at each one, making it useful for understanding each layer or debugging unfamiliar environments. For the fastest path to a running stack, see [Exposing Applications with K8s Gateway API, ALB, and WAF — Quickstart](./01-70-20-waf-policy-quickstart.md) instead.
+The guide builds up the stack in stages with a testable checkpoint at each one, making it useful for understanding each layer or debugging unfamiliar environments. For the fastest path to a running stack, see [Exposing Applications with Kubernetes Gateway API, ALB, and WAF — Quickstart](./01-70-20-waf-policy-quickstart.md) instead.
 
 ## Prerequisites  <!-- {docsify-ignore} -->
 
 * You have the Cloud Manager module added (provides `Certificate` and `WafPolicy` CRDs).
-* The Kyma Istio module is enabled (enabled by default; installs K8s Gateway API CRDs and provisions the `istio` GatewayClass).
+* Verify the Kyma Istio module is added. It's added by default; it installs Kubernetes Gateway API CRDs and provisions the `istio` GatewayClass.
 * You have a valid domain covered by a Gardener DNSProvider. Setting it up requires two resources in the cluster: a `Secret` holding the provider credentials and a `DNSProvider` resource that references it. See Stage 0 below for step-by-step instructions using GCP Cloud DNS; the same two-resource pattern applies to other providers (AWS Route 53, Azure DNS, etc.) — substitute the appropriate `type` and credential key.
 
 ## Architecture  <!-- {docsify-ignore} -->
@@ -36,10 +36,10 @@ When a Gateway with `gatewayClassName: istio` is created, Istio's Gateway API de
 | Stage | What it builds | Test checkpoint |
 |-------|---------------|-----------------|
 | 0 | Custom domain — GCP SA Secret + DNSProvider | DNSProvider Ready |
-| A | Namespace, TLS cert, apps, Gateways, HTTPRoutes | App pods running 2/2 |
-| B | DNSEntries → NLBs | HTTPS via domain through NLBs |
-| C | ALB Ingresses (HTTP only) | HTTP via ALB hostnames + Host header |
-| D | DNS switch to ALBs | HTTP via domain through ALBs |
+| A | Namespace, TLS cert, apps, Gateways, HTTPRoutes | App Pods running 2/2 |
+| B | DNSEntries → NLBs | HTTPS using domain through NLBs |
+| C | ALB Ingresses (HTTP only) | HTTP using ALB hostnames + Host header |
+| D | DNS switch to ALBs | HTTP using domain through ALBs |
 | E | Certificate + HTTPS on ALBs | HTTP redirects, HTTPS end-to-end |
 | F | WafPolicies + WAF attachment | XSS blocked, normal traffic passes |
 
@@ -259,7 +259,7 @@ spec:
 EOF
 ```
 
-Verify — pods must show `2/2` (app container + Istio sidecar):
+Verify that the Pods show `2/2` (app container + Istio sidecar):
 ```bash
 kubectl wait --for=condition=ready pod -l app=store -n ${NAMESPACE} --timeout=120s
 kubectl wait --for=condition=ready pod -l app=backoffice -n ${NAMESPACE} --timeout=120s
@@ -271,7 +271,7 @@ kubectl get pods -n ${NAMESPACE}
 ### Step 4: Create Gateways
 
 > [!NOTE]
-> The HTTPS listener intentionally omits `hostname`. When the ALB connects to the backend over HTTPS it does not forward the original client SNI, so the Gateway must accept any SNI. The K8s Gateway API rejects a bare `*` — omitting the field entirely is the correct solution.
+> The HTTPS listener intentionally omits `hostname`. When the ALB connects to the backend over HTTPS it does not forward the original client SNI, so the Gateway must accept any SNI. The Kubernetes Gateway API rejects a bare `*` — omitting the field entirely is the correct solution.
 >
 > The `aws-load-balancer-internal: "true"` annotation makes Istio provision each NLB as internal — they are intermediate hops from the ALBs and do not need to be publicly reachable.
 >
@@ -329,7 +329,7 @@ spec:
 EOF
 ```
 
-Wait for Istio to provision the dedicated pods and NLB Services:
+Wait for Istio to provision the dedicated Pods and NLB Services:
 ```bash
 kubectl wait --for=condition=Programmed gateway/store-gateway gateway/backoffice-gateway \
   -n ${NAMESPACE} --timeout=3m
@@ -579,7 +579,7 @@ kubectl get dnsentry store backoffice -n kyma-system
 # STATUS: Ready  TARGETS: ALB hostnames
 ```
 
-Test HTTP via domain:
+Test HTTP using the domain:
 ```bash
 curl -i http://store.${DOMAIN}/uuid
 # HTTP/1.1 200 OK  server: istio-envoy
@@ -708,8 +708,7 @@ curl -ik https://backoffice.${DOMAIN}/uuid
 
 ### Step 12: Create WafPolicies
 
-Create a WAF policy per app. The `spec.payload` is the raw AWS WAF `CreateWebACL` JSON body.
-Each app gets its own WebACL providing independent WAF protection.
+Create a WAF policy per app. The `spec.payload` is the raw AWS WAF `CreateWebACL` JSON body. Each app gets its own WebACL, providing independent WAF protection.
 
 > [!NOTE]
 > WebACL creation takes 2–3 minutes each. Both WafPolicies are provisioned in parallel.
@@ -860,7 +859,10 @@ curl -ik https://backoffice.${DOMAIN}/uuid
 
 ## Cleanup  <!-- {docsify-ignore} -->
 
-Delete Cloud Manager resources and wait for them to fully deprovision **before** deleting the namespace. The namespace holds the `wildcard-tls-certs` Secret that the Certificate controller needs to deregister from ACM — deleting the namespace first leaves the Certificate stuck with a finalizer that must be force-removed.
+Delete Cloud Manager resources and wait for them to fully deprovision before deleting the namespace.
+
+> [!NOTE]
+> The namespace holds the `wildcard-tls-certs` Secret that the Certificate controller needs to deregister from ACM. Deleting the namespace first leaves the Certificate stuck with a finalizer that must be force-removed.
 
 ```bash
 kubectl delete ingress store-alb backoffice-alb -n ${NAMESPACE}
@@ -879,6 +881,7 @@ kubectl delete service store backoffice -n ${NAMESPACE}
 kubectl delete namespace ${NAMESPACE}
 ```
 
+> [!WARNING]
 > Do not delete `IngressClass alb` if it is shared with other workloads.
 
 ---
@@ -887,7 +890,7 @@ kubectl delete namespace ${NAMESPACE}
 
 ### Pod shows 1/1 instead of 2/2
 
-The namespace is missing the `istio-injection: enabled` label. Delete the pods to trigger re-injection after labeling:
+The namespace is missing the `istio-injection: enabled` label. Restart the Pods after labeling:
 ```bash
 kubectl label namespace ${NAMESPACE} istio-injection=enabled
 kubectl rollout restart deployment/store deployment/backoffice -n ${NAMESPACE}
