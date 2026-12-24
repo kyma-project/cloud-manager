@@ -604,12 +604,15 @@ func pvcFileOperationsSucceed(ctx context.Context, alias string, ops *godog.Tabl
 		fmt.Sprintf(`%s.status.phase == "Failed"`, podAlias),
 	)
 	if err != nil {
+		session.Logger(ctx).Error(err, "pvcFileOp pod run failed")
 		failed = true
 	}
 
-	logs, err := session.CurrentCluster().PodLogs(ctx, ri.Namespace, name, name)
-	if err != nil {
-		return ctx, fmt.Errorf("failed to get pvc operation pod logs: %w", err)
+	logs, err2 := session.CurrentCluster().PodLogs(ctx, ri.Namespace, name, name)
+	if err2 != nil {
+		session.Logger(ctx).Error(err, "pvcFileOp get pod logs failed")
+		failed = true
+		logs = fmt.Sprintf("failed to get pvc operation pod logs: %v", err2)
 	}
 
 	session.Logger(ctx).
