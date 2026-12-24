@@ -65,7 +65,29 @@ func (b *testAzureManagedRedisBuilder) WithAuthSecretExtraData(extraData map[str
 	return b
 }
 
+func (b *testAzureManagedRedisBuilder) WithNotifyKeyspaceEvents(events string) *testAzureManagedRedisBuilder {
+	b.instance.Spec.RedisConfiguration.NotifyKeyspaceEvents = events
+	return b
+}
+
 var _ = Describe("Feature: SKR AzureManagedRedis", Ordered, func() {
+
+	Context("Scenario: redisConfiguration create + immutability", func() {
+
+		canCreateSkr(
+			"AzureManagedRedis with notify-keyspace-events",
+			newTestAzureManagedRedisBuilder().WithNotifyKeyspaceEvents("KEA"),
+		)
+
+		canNotChangeSkr(
+			"AzureManagedRedis redisConfiguration is immutable",
+			newTestAzureManagedRedisBuilder().WithNotifyKeyspaceEvents("KEA"),
+			func(b Builder[*cloudresourcesv1beta1.AzureManagedRedis]) {
+				b.(*testAzureManagedRedisBuilder).WithNotifyKeyspaceEvents("Ex")
+			},
+			"RedisConfiguration is immutable",
+		)
+	})
 
 	Context("Scenario: tier enum + immutability", func() {
 

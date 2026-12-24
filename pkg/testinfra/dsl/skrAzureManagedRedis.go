@@ -45,6 +45,18 @@ func WithSkrAzureManagedRedisTier(tier cloudresourcesv1beta1.AzureManagedRedisTi
 	}
 }
 
+func WithSkrAzureManagedRedisNotifyKeyspaceEvents(events string) ObjAction {
+	return &objAction{
+		f: func(obj client.Object) {
+			if amr, ok := obj.(*cloudresourcesv1beta1.AzureManagedRedis); ok {
+				amr.Spec.RedisConfiguration.NotifyKeyspaceEvents = events
+				return
+			}
+			panic(fmt.Errorf("unhandled type %T in WithSkrAzureManagedRedisNotifyKeyspaceEvents", obj))
+		},
+	}
+}
+
 // WithKcpAzureManagedRedisStatusPrimaryEndpoint sets KCP AzureManagedRedis Status.PrimaryEndpoint
 // (used by SKR-side tests to fake KCP reconciliation completion).
 func WithKcpAzureManagedRedisStatusPrimaryEndpoint(primaryEndpoint string) ObjStatusAction {
