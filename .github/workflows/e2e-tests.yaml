@@ -10,6 +10,8 @@ run-name: E2E tests ${{ inputs.provider }} ${{ inputs.tags }} ${{ inputs.feature
 #   OIDC_CLIENT_ID               - Gardener OIDC client identifier
 #   OIDC_ISSUER_URL              - Gardener OIDC issuer endpoint (e.g., https://dex.canary.gardener.cloud.sap)
 #   E2E_ADMINISTRATORS           - Comma-separated emails set as administrators on e2e runtimes
+#   E2E_PEERING_TARGET_AWS_ROLE_TO_ASSUME - (AWS runs only) ARN of the github_peering_target_role_arn role assumed via GitHub OIDC
+#   E2E_PEERING_TARGET_AWS_REGION - (AWS runs only) AWS region of the OIDC login and the peering target tf module
 
 on:
   workflow_dispatch:
@@ -86,6 +88,10 @@ jobs:
           [ -z "${{ vars.GCP_PROJECT_ID }}" ] && MISSING="$MISSING GCP_PROJECT_ID"
           [ -z "${{ vars.GCP_GARDEN_KUBECONFIG_SECRET }}" ] && MISSING="$MISSING GCP_GARDEN_KUBECONFIG_SECRET"
           [ -z "${{ vars.E2E_ADMINISTRATORS }}" ] && MISSING="$MISSING E2E_ADMINISTRATORS"
+          if [ "${{ inputs.provider }}" = "aws" ]; then
+            [ -z "${{ vars.E2E_PEERING_TARGET_AWS_ROLE_TO_ASSUME }}" ] && MISSING="$MISSING E2E_PEERING_TARGET_AWS_ROLE_TO_ASSUME"
+            [ -z "${{ vars.E2E_PEERING_TARGET_AWS_REGION }}" ] && MISSING="$MISSING E2E_PEERING_TARGET_AWS_REGION"
+          fi
 
           if [ -n "$MISSING" ]; then
             echo "::error::❌ Missing required configuration:$MISSING"
@@ -132,6 +138,8 @@ jobs:
           gcp_secret_name: ${{ vars.GCP_GARDEN_KUBECONFIG_SECRET }}
           oidc_client_id: ${{ vars.OIDC_CLIENT_ID }}
           oidc_issuer_url: ${{ vars.OIDC_ISSUER_URL }}
+          aws_role_to_assume: ${{ inputs.provider == 'aws' && vars.E2E_PEERING_TARGET_AWS_ROLE_TO_ASSUME || '' }}
+          aws_region: ${{ inputs.provider == 'aws' && vars.E2E_PEERING_TARGET_AWS_REGION || '' }}
           feature_flag_file: ${{ inputs.feature_flags || './pkg/feature/ff_edge.yaml' }}
 
       - name: Create shared instance

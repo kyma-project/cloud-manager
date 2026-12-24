@@ -48,3 +48,11 @@ kubeconfig*.*
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
 .mcp.json
+
+# OpenTofu
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash*.log

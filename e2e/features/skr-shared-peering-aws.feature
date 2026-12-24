@@ -13,7 +13,6 @@ Feature: AwsVpcPeering feature
     Given tf module "tf" is applied:
       | source             | ./aws-peering-target        |
       | provider           | hashicorp/aws@5.0           |
-      | region             | "us-east-1"                 |
       | name               | "${_.peering.name}"         |
       | vpc_cidr           | "10.3.0.0/16"               |
       | public_subnet_cidr | "10.3.124.0/24"             |
@@ -24,7 +23,7 @@ Feature: AwsVpcPeering feature
       kind: AwsVpcPeering
       spec:
         remoteAccountId: "${tf.account_id}"
-        remoteRegion: "us-east-1"
+        remoteRegion: "${tf.region}"
         remoteVpcId: "${tf.vpc_id}"
         deleteRemotePeering: true
       """

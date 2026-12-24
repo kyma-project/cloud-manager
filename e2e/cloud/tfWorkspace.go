@@ -184,8 +184,38 @@ func (w *tfWorkspace) getEnv() []string {
 	return result
 }
 
+var redactedEnvPrefixes = []string{"AWS_", "ARM_", "ALICLOUD_"}
+
+const redactedEnvGoogleCredentials = "GOOGLE_CREDENTIALS"
+
+// redactEnv replaces values of credential variables with *** and leaves other variables unchanged.
+func redactEnv(env []string) []string {
+	result := make([]string, 0, len(env))
+	for _, kv := range env {
+		k, _, found := strings.Cut(kv, "=")
+		if found && isCredentialEnvKey(k) {
+			result = append(result, k+"=***")
+			continue
+		}
+		result = append(result, kv)
+	}
+	return result
+}
+
+func isCredentialEnvKey(k string) bool {
+	if k == redactedEnvGoogleCredentials {
+		return true
+	}
+	for _, p := range redactedEnvPrefixes {
+		if strings.HasPrefix(k, p) {
+			return true
+		}
+	}
+	return false
+}
+
 func (w *tfWorkspace) credsToOut() {
-	w.out = fmt.Sprintf("%s\n\nenv credentials:\n%s\n", w.out, pie.Join(w.getEnv(), "\n"))
+	w.out = fmt.Sprintf("%s\n\nenv credentials:\n%s\n", w.out, pie.Join(redactEnv(w.getEnv()), "\n"))
 }
 
 func (w *tfWorkspace) Init() error {
