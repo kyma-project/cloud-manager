@@ -107,7 +107,10 @@ var cmdInstanceModulesAdd = &cobra.Command{
 					return false, nil
 				}
 				if m.State != operatorshared.StateReady {
-					logger.WithValues("state", m.State).Info("module is not ready")
+					logger.WithValues(
+						"state", m.State,
+						"message", m.Message,
+					).Info("module is not ready")
 					return false, nil
 				}
 				return true, nil
