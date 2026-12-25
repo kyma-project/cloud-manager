@@ -115,7 +115,7 @@ runs:
         gardenNamespace: garden-spm-test01
         skrNamespace: default
         subscriptions:
-          - name: my-aws-secret
+          - name: aws
             provider: aws
             isDefault: true
           - name: svc-btp-kyma-phoenix-dev
