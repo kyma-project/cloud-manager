@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   build-image:
-    uses: kyma-project/test-infra/.github/workflows/image-builder.yml@main
+    # test-infra has no tags, so Dependabot cannot bump this SHA: update it manually. It pins only this workflow file; image-builder.yml itself checks out test-infra@main at run time.
+    uses: kyma-project/test-infra/.github/workflows/image-builder.yml@6fe0307028ecab69188196c2234f89aa8c536840 # main
     with:
       tags: ${{ github.ref_name }}
       name: cloud-manager

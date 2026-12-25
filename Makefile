@@ -100,7 +100,7 @@ golangci-lint:
 	@[ -f $(GOLANGCI_LINT) ] || { \
 	set -e ;\
 	echo "Installing golangci-lint $(GOLANGCI_LINT_VERSION) to $(shell dirname $(GOLANGCI_LINT))" ;\
-	curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(shell dirname $(GOLANGCI_LINT)) $(GOLANGCI_LINT_VERSION) ;\
+	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/$(GOLANGCI_LINT_VERSION)/install.sh | sh -s -- -b $(shell dirname $(GOLANGCI_LINT)) $(GOLANGCI_LINT_VERSION) ;\
 	}
 
 .PHONY: lint
@@ -240,6 +240,8 @@ JV ?= $(LOCALBIN)/jv
 ## Tool Versions
 KUSTOMIZE_VERSION ?= v5.5.0
 CONTROLLER_TOOLS_VERSION ?= v0.16.5
+# setup-envtest has no tags; this is the pseudo-version of the release-0.25 head (matches controller-runtime v0.25.x)
+ENVTEST_VERSION ?= v0.25.4-0.20261123171039-055e78270477
 
 .PHONY: kustomize
 kustomize: $(KUSTOMIZE) ## Download kustomize locally if necessary. If wrong version is installed, it will be removed before downloading.
@@ -259,7 +261,7 @@ $(CONTROLLER_GEN): $(LOCALBIN)
 .PHONY: envtest
 envtest: $(ENVTEST) ## Download envtest-setup locally if necessary.
 $(ENVTEST): $(LOCALBIN)
-	test -s $(LOCALBIN)/setup-envtest || GOBIN=$(LOCALBIN) go install sigs.k8s.io/controller-runtime/tools/setup-envtest@latest
+	test -s $(LOCALBIN)/setup-envtest || GOBIN=$(LOCALBIN) go install sigs.k8s.io/controller-runtime/tools/setup-envtest@$(ENVTEST_VERSION)
 
 .PHONY: envtest-version
 envtest-version:

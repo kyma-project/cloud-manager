@@ -9,6 +9,8 @@ updates:
       - "area/dependency"
     commit-message:
       prefix: "chore(dependabot)"
+    cooldown:
+      default-days: 7
     groups:
       k8s:
         patterns:
@@ -19,15 +21,41 @@ updates:
           - "cloud.google.com/*"
           - "google.golang.org/*"
           - "github.com/google/*"
+        update-types:
+          - "minor"
+          - "patch"
       azure:
         patterns:
           - "github.com/Azure/*"
+        update-types:
+          - "minor"
+          - "patch"
       aws:
         patterns:
           - "github.com/aws/*"
+        update-types:
+          - "minor"
+          - "patch"
       gardener:
         patterns:
           - "github.com/gardener/*"
+        update-types:
+          - "minor"
+          - "patch"
+      alicloud:
+        patterns:
+          - "github.com/alibabacloud-go/*"
+          - "github.com/aliyun/*"
+        update-types:
+          - "minor"
+          - "patch"
+      # keep last: first matching group wins, so any group below this one would never match
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
@@ -40,7 +68,7 @@ updates:
   - package-ecosystem: "github-actions"
     directories:
       - "/"
-      - "/.github/actions"
+      - "/.github/actions/*"
     schedule:
       interval: "weekly"
     labels:
@@ -48,3 +76,12 @@ updates:
       - "area/dependency"
     commit-message:
       prefix: "chore(dependabot)"
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"

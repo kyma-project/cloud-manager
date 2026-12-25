@@ -27,7 +27,8 @@ jobs:
       id-token: write # This is required for requesting the JWT token
       contents: read # This is required for actions/checkout
     needs: approve-image-build
-    uses: kyma-project/test-infra/.github/workflows/image-builder.yml@main # Usage: kyma-project/test-infra/.github/workflows/image-builder.yml@main
+    # test-infra has no tags, so Dependabot cannot bump this SHA: update it manually. It pins only this workflow file; image-builder.yml itself checks out test-infra@main at run time.
+    uses: kyma-project/test-infra/.github/workflows/image-builder.yml@6fe0307028ecab69188196c2234f89aa8c536840 # main
     with:
       name: cloud-manager
       dockerfile: Dockerfile
