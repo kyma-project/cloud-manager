@@ -17,6 +17,11 @@ https://github.com/aws-azure-login/aws-azure-login
 
 ### The aws-azure-login Installation
 
+If you use nvm and want to keep your npm prefix unchanged, you can install the
+[az2aws standalone binary](https://github.com/kuma0128/az2aws#standalone-binary)
+and use an installed Chrome or Edge browser. Skip the npm setup below and
+continue with [How to create the AWS profile](#how-to-create-the-aws-profile).
+
 The aws-azure-login prompt in *Option B: Install Only for Current User* asks you to set the npm prefix to your home directory.
 Note that using npm prefix is not compatible with nvm. It's recommended not to use nvm and set the npm prefix as aws-azure-login suggests. Using nvm will probably get you the error:
 ```
@@ -47,12 +52,19 @@ Choose that profile
 export AWS_PROFILE=<name_of_profile>
 ```
 
-Run 
+With aws-azure-login, run the following command.
+
 ```shell
 aws-azure-login --mode gui --no-sandbox
 ```
 
-A Chromium window opens; log in with your SAP credentials, complete the SFA, and the window should close. The aws-azure-login process should terminate without errors. 
+If you installed az2aws, use the same `AWS_PROFILE` and run this command instead.
+
+```shell
+az2aws --mode gui
+```
+
+Sign in with your SAP credentials in the browser and complete MFA. Return to the terminal and confirm the role and session duration if prompted.
 
 Test the access:
 ```shell
