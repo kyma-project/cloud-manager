@@ -41,7 +41,9 @@ import (
 	awscloudresourcesclient "github.com/kyma-project/cloud-manager/pkg/skr/provider/aws/cloudresources/client"
 
 	commonconfig "github.com/kyma-project/cloud-manager/pkg/common/config"
+	commongardener "github.com/kyma-project/cloud-manager/pkg/common/gardener"
 	commonscheme "github.com/kyma-project/cloud-manager/pkg/common/scheme"
+	alicloudclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/client"
 	alicloudiprangeclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/iprange/client"
 	alicloudnfsinstanceclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/nfsinstance/client"
 	alicloudredisclusterclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/rediscluster/client"
@@ -94,8 +96,6 @@ import (
 	gcpsubnetclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/gcp/subnet/client"
 	gcpvpcpeeringclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/gcp/vpcpeering/client"
 	sapnfsinstanceclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/sap/nfsinstance/client"
-	scopeclient "github.com/kyma-project/cloud-manager/pkg/kcp/scope/client"
-	subscriptionclient "github.com/kyma-project/cloud-manager/pkg/kcp/subscription/client"
 	awsnfsvolumebackupclient "github.com/kyma-project/cloud-manager/pkg/skr/awsnfsvolumebackup/client"
 	awsnfsvolumerestoreclient "github.com/kyma-project/cloud-manager/pkg/skr/awsnfsvolumerestore/client"
 	azurerwxpvclient "github.com/kyma-project/cloud-manager/pkg/skr/azurerwxpv/client"
@@ -429,11 +429,16 @@ func main() {
 	}
 
 	// KCP Controllers
+
+	// credentials resolver is stateless and shared by Scope and Subscription reconcilers
+	credentialsResolver := commongardener.NewCredentialsResolver(
+		awsclient.NewAwsStsGardenClientProvider(),
+		alicloudclient.NewAlicloudStsGardenClientProvider(),
+	)
 	if err = cloudcontrolcontroller.SetupScopeReconciler(
 		ctx,
 		mgr,
-		scopeclient.NewAwsStsGardenClientProvider(),
-		scopeclient.NewAlicloudStsGardenClientProvider(),
+		credentialsResolver,
 		activeSkrCollection,
 		gcpclient.NewServiceUsageClientProvider(),
 		awsexposeddataclient.NewClientProvider(),
@@ -570,8 +575,7 @@ func main() {
 	}
 	if err = cloudcontrolcontroller.SetupSubscriptionReconciler(
 		mgr,
-		subscriptionclient.NewAwsStsGardenClientProvider(),
-		subscriptionclient.NewAlicloudStsGardenClientProvider(),
+		credentialsResolver,
 	); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "Subscription")
 		os.Exit(1)

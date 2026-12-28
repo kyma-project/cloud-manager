@@ -2,8 +2,8 @@ package scope
 
 import (
 	"context"
-	"errors"
 	"fmt"
+
 	"github.com/elliotchance/pie/v2"
 	gardenerazureapi "github.com/gardener/gardener-extension-provider-azure/pkg/apis/azure/v1alpha1"
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
@@ -14,22 +14,7 @@ import (
 )
 
 func scopeCreateAzure(ctx context.Context, st composed.State) (error, context.Context) {
-	logger := composed.LoggerFromCtx(ctx)
 	state := st.(*State)
-
-	subscriptionID, ok := state.credentialData["subscriptionID"]
-	if !ok {
-		err := errors.New("gardener credential for azure missing subscriptionID key")
-		logger.Error(err, "error defining Azure scope")
-		return composed.StopAndForget, nil // no requeue
-	}
-
-	tenantID, ok := state.credentialData["tenantID"]
-	if !ok {
-		err := errors.New("gardener credential for azure missing tenantID key")
-		logger.Error(err, "error defining Azure scope")
-		return composed.StopAndForget, nil // no requeue
-	}
 
 	infra := &gardenerazureapi.InfrastructureConfig{}
 	err := json.Unmarshal(state.shoot.Spec.Provider.InfrastructureConfig.Raw, infra)
@@ -42,8 +27,8 @@ func scopeCreateAzure(ctx context.Context, st composed.State) (error, context.Co
 		Spec: cloudcontrolv1beta1.ScopeSpec{
 			Scope: cloudcontrolv1beta1.ScopeInfo{
 				Azure: &cloudcontrolv1beta1.AzureScope{
-					TenantId:       tenantID,
-					SubscriptionId: subscriptionID,
+					TenantId:       state.subscriptionInfo.Azure.TenantId,
+					SubscriptionId: state.subscriptionInfo.Azure.SubscriptionId,
 					VpcNetwork:     common.GardenerVpcName(state.shootNamespace, state.shootName),
 					Network: cloudcontrolv1beta1.AzureNetwork{
 						Cidr: ptr.Deref(infra.Networks.VNet.CIDR, ""),

@@ -146,6 +146,9 @@ func (h *credentialsHandlerImpl) LoadSubscriptionCredentials(ctx context.Context
 	if err != nil {
 		return fmt.Errorf("error loading subscription credentials: %w", err)
 	}
+	if out.Secret == nil {
+		return fmt.Errorf("no secret credentials found for subscription %q", subscriptionName)
+	}
 
 	pt, err := cloudcontrolv1beta1.ParseProviderType(out.Provider)
 	if err != nil {
@@ -156,13 +159,13 @@ func (h *credentialsHandlerImpl) LoadSubscriptionCredentials(ctx context.Context
 
 	switch pt {
 	case cloudcontrolv1beta1.ProviderAws:
-		creds, err = h.awsCredentials(out.CredentialsData)
+		creds, err = h.awsCredentials(out.Secret.CredentialsData)
 	case cloudcontrolv1beta1.ProviderAzure:
-		creds, err = h.azureCredentials(out.CredentialsData)
+		creds, err = h.azureCredentials(out.Secret.CredentialsData)
 	case cloudcontrolv1beta1.ProviderGCP:
-		creds, err = h.gcpCredentials(out.CredentialsData)
+		creds, err = h.gcpCredentials(out.Secret.CredentialsData)
 	case cloudcontrolv1beta1.ProviderAlicloud:
-		creds, err = h.alicloudCredentials(out.CredentialsData)
+		creds, err = h.alicloudCredentials(out.Secret.CredentialsData)
 	default:
 		return fmt.Errorf("unsupported provider type: %s", out.Provider)
 	}
@@ -176,11 +179,11 @@ func (h *credentialsHandlerImpl) LoadSubscriptionCredentials(ctx context.Context
 }
 
 func (h *credentialsHandlerImpl) awsCredentials(credentialsData map[string]string) (*AwsCredentials, error) {
-	accessKeyID, ok := credentialsData["accessKeyID"]
+	accessKeyID, ok := credentialsData[commongardener.CredentialKeyAccessKeyID]
 	if !ok {
 		return nil, fmt.Errorf("missing credential key %s", "accessKeyID")
 	}
-	secretAccessKey, ok := credentialsData["secretAccessKey"]
+	secretAccessKey, ok := credentialsData[commongardener.CredentialKeyAwsSecretAccessKey]
 	if !ok {
 		return nil, fmt.Errorf("missing credential key %s", "secretAccessKey")
 	}
@@ -200,11 +203,11 @@ func (h *credentialsHandlerImpl) azureCredentials(credentialsData map[string]str
 	if !ok {
 		return nil, fmt.Errorf("missing credential key %s", "clientSecret")
 	}
-	subscriptionID, ok := credentialsData["subscriptionID"]
+	subscriptionID, ok := credentialsData[commongardener.CredentialKeyAzureSubscriptionID]
 	if !ok {
 		return nil, fmt.Errorf("missing credential key %s", "subscriptionID")
 	}
-	tenantID, ok := credentialsData["tenantID"]
+	tenantID, ok := credentialsData[commongardener.CredentialKeyAzureTenantID]
 	if !ok {
 		return nil, fmt.Errorf("missing credential key %s", "tenantID")
 	}
@@ -218,7 +221,7 @@ func (h *credentialsHandlerImpl) azureCredentials(credentialsData map[string]str
 }
 
 func (h *credentialsHandlerImpl) gcpCredentials(credentialsData map[string]string) (*GcpCredentials, error) {
-	txt, ok := credentialsData["serviceaccount.json"]
+	txt, ok := credentialsData[commongardener.CredentialKeyGcpServiceAccountJson]
 	if !ok {
 		return nil, fmt.Errorf("missing credential key %s", "serviceaccount.json")
 	}
@@ -227,7 +230,7 @@ func (h *credentialsHandlerImpl) gcpCredentials(credentialsData map[string]strin
 	if err != nil {
 		return nil, fmt.Errorf("error unmarshalling gcp credential data: %w", err)
 	}
-	projectId, ok := tmp["project_id"]
+	projectId, ok := tmp[commongardener.CredentialKeyGcpProjectID]
 	if !ok {
 		return nil, fmt.Errorf("missing project_id in gcp credentials")
 	}
@@ -239,11 +242,11 @@ func (h *credentialsHandlerImpl) gcpCredentials(credentialsData map[string]strin
 }
 
 func (h *credentialsHandlerImpl) alicloudCredentials(credentialsData map[string]string) (*AlicloudCredentials, error) {
-	accessKeyID, ok := credentialsData["accessKeyID"]
+	accessKeyID, ok := credentialsData[commongardener.CredentialKeyAccessKeyID]
 	if !ok {
 		return nil, fmt.Errorf("missing credential key %s", "accessKeyID")
 	}
-	accessKeySecret, ok := credentialsData["accessKeySecret"]
+	accessKeySecret, ok := credentialsData[commongardener.CredentialKeyAlicloudAccessKeySecret]
 	if !ok {
 		return nil, fmt.Errorf("missing credential key %s", "accessKeySecret")
 	}

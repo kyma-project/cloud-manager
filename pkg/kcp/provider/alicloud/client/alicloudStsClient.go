@@ -11,9 +11,13 @@ import (
 )
 
 // NewAlicloudStsGardenClientProvider returns a provider that constructs an
-// AlicloudStsClient authenticated with the given (Gardener binding) AK/SK.
-// Calling GetCallerIdentity with these credentials returns the account's id,
-// stored on the Subscription and later used to build the assume-role ARN.
+// AlicloudStsClient authenticated with the given (shoot) AK/SK. Since Gardener's
+// per-project provider secret belongs to the runtime AliCloud account, calling
+// GetCallerIdentity with these credentials returns that runtime account's id —
+// which is what the KCP clients need to assume acs:ram::<accountId>:role/CloudManagerRole.
+//
+// The provider signature reuses awsclient.GardenClientProvider so the
+// resolver can hold AWS and AliCloud STS providers uniformly.
 func NewAlicloudStsGardenClientProvider() awsclient.GardenClientProvider[AlicloudStsClient] {
 	return func(ctx context.Context, region, key, secret string) (AlicloudStsClient, error) {
 		config := &openapi.Config{
@@ -23,7 +27,7 @@ func NewAlicloudStsGardenClientProvider() awsclient.GardenClientProvider[Aliclou
 		}
 		// Use the central STS endpoint. GetCallerIdentity is account-global, so the
 		// endpoint region is irrelevant to the result; the central domain avoids
-		// baking a region assumption into subscription reconciliation.
+		// baking a region assumption into credentials resolution.
 		config.Endpoint = new("sts.aliyuncs.com")
 		c, err := openapi.NewClient(config)
 		if err != nil {
@@ -33,7 +37,7 @@ func NewAlicloudStsGardenClientProvider() awsclient.GardenClientProvider[Aliclou
 	}
 }
 
-// AlicloudStsClient exposes the single STS operation the subscription reconciler needs.
+// AlicloudStsClient exposes the single STS operation Cloud Manager needs.
 type AlicloudStsClient interface {
 	// GetCallerIdentity returns the AliCloud account id of the credentials in use.
 	GetCallerIdentity(ctx context.Context) (string, error)

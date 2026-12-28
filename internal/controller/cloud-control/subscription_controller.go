@@ -19,9 +19,8 @@ package cloudcontrol
 import (
 	"context"
 
-	awsclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/client"
+	commongardener "github.com/kyma-project/cloud-manager/pkg/common/gardener"
 	kcpsubscription "github.com/kyma-project/cloud-manager/pkg/kcp/subscription"
-	subscriptionclient "github.com/kyma-project/cloud-manager/pkg/kcp/subscription/client"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/manager"
 
@@ -30,11 +29,10 @@ import (
 
 func SetupSubscriptionReconciler(
 	kcpManager manager.Manager,
-	awsStsClientProvider awsclient.GardenClientProvider[subscriptionclient.AwsStsClient],
-	alicloudStsClientProvider awsclient.GardenClientProvider[subscriptionclient.AlicloudStsClient],
+	credentialsResolver commongardener.CredentialsResolver,
 ) error {
 	return NewSubscriptionReconciler(
-		kcpsubscription.New(kcpManager, awsStsClientProvider, alicloudStsClientProvider),
+		kcpsubscription.New(kcpManager, credentialsResolver),
 	).SetupWithManager(kcpManager)
 }
 

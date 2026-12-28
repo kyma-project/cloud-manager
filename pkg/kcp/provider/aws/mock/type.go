@@ -8,8 +8,6 @@ import (
 	awsnukeclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/nuke/client"
 	awsvpcnetworkclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/vpcnetwork/client"
 	awsvpcpeeringclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/vpcpeering/client"
-	scopeclient "github.com/kyma-project/cloud-manager/pkg/kcp/scope/client"
-	subscriptionclient "github.com/kyma-project/cloud-manager/pkg/kcp/subscription/client"
 	certificateclient "github.com/kyma-project/cloud-manager/pkg/skr/provider/aws/certificate/client"
 	awscloudresourcesclient "github.com/kyma-project/cloud-manager/pkg/skr/provider/aws/cloudresources/client"
 	awswebaclclient "github.com/kyma-project/cloud-manager/pkg/skr/provider/aws/wafpolicy/client"
@@ -29,14 +27,6 @@ type NfsClient interface {
 
 type ElastiCacheClient interface {
 	awsclient.ElastiCacheClient
-}
-
-type ScopeClient interface {
-	scopeclient.AwsStsClient
-}
-
-type SubscriptionClient interface {
-	subscriptionclient.AwsStsClient
 }
 
 type ExposedDataClient interface {
@@ -72,8 +62,7 @@ type Clients interface {
 }
 
 type Providers interface {
-	ScopeGardenProvider() awsclient.GardenClientProvider[scopeclient.AwsStsClient]
-	SubscriptionGardenProvider() awsclient.GardenClientProvider[subscriptionclient.AwsStsClient]
+	StsGardenProvider() awsclient.GardenClientProvider[awsclient.AwsStsClient]
 	IpRangeSkrProvider() awsclient.SkrClientProvider[awsiprangeclient.Client]
 	NfsInstanceSkrProvider() awsclient.SkrClientProvider[awsnfsinstanceclient.Client]
 	VpcPeeringSkrProvider() awsclient.SkrClientProvider[awsvpcpeeringclient.Client]

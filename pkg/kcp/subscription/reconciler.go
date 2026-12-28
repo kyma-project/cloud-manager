@@ -4,9 +4,8 @@ import (
 	"context"
 
 	"github.com/kyma-project/cloud-manager/pkg/common/actions"
+	commongardener "github.com/kyma-project/cloud-manager/pkg/common/gardener"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
-	awsclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/client"
-	subscriptionclient "github.com/kyma-project/cloud-manager/pkg/kcp/subscription/client"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/manager"
@@ -19,14 +18,12 @@ type SubscriptionReconciler interface {
 
 func New(
 	mgr manager.Manager,
-	awsStsClientProvider awsclient.GardenClientProvider[subscriptionclient.AwsStsClient],
-	alicloudStsClientProvider awsclient.GardenClientProvider[subscriptionclient.AlicloudStsClient],
+	credentialsResolver commongardener.CredentialsResolver,
 ) SubscriptionReconciler {
 	return &subscriptionReconciler{
 		stateFactory: NewStateFactory(
 			composed.NewStateFactory(composed.NewStateClusterFromCluster(mgr)),
-			awsStsClientProvider,
-			alicloudStsClientProvider,
+			credentialsResolver,
 		),
 	}
 }

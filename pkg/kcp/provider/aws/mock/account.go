@@ -13,8 +13,6 @@ type StsClient interface {
 
 type Account interface {
 	StsClient
-	ScopeClient
-	SubscriptionClient
 
 	AccountId() string
 	Credentials() AccountCredential

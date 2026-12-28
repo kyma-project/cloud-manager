@@ -14,14 +14,12 @@ import (
 	awsmeta "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/meta"
 	awsnukeclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/nuke/client"
 	awsvpcnetworkclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/vpcnetwork/client"
-	subscriptionclient "github.com/kyma-project/cloud-manager/pkg/kcp/subscription/client"
 	awscloudresourcesclient "github.com/kyma-project/cloud-manager/pkg/skr/provider/aws/cloudresources/client"
 
 	awsclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/client"
 	awsiprangeclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/iprange/client"
 	awsnfsinstanceclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/nfsinstance/client"
 	awsvpcpeeringclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/vpcpeering/client"
-	scopeclient "github.com/kyma-project/cloud-manager/pkg/kcp/scope/client"
 	awsnfsvolumebackupclient "github.com/kyma-project/cloud-manager/pkg/skr/awsnfsvolumebackup/client"
 	certificateclient "github.com/kyma-project/cloud-manager/pkg/skr/provider/aws/certificate/client"
 	awswebaclclient "github.com/kyma-project/cloud-manager/pkg/skr/provider/aws/wafpolicy/client"
@@ -107,18 +105,8 @@ func (s *server) Login(key, secret string) (Account, error) {
 
 // Providers ==================================================================
 
-func (s *server) ScopeGardenProvider() awsclient.GardenClientProvider[scopeclient.AwsStsClient] {
-	return func(ctx context.Context, region, key, secret string) (scopeclient.AwsStsClient, error) {
-		acc, err := s.Login(key, secret)
-		if err != nil {
-			return nil, err
-		}
-		return acc, nil
-	}
-}
-
-func (s *server) SubscriptionGardenProvider() awsclient.GardenClientProvider[subscriptionclient.AwsStsClient] {
-	return func(ctx context.Context, region, key, secret string) (subscriptionclient.AwsStsClient, error) {
+func (s *server) StsGardenProvider() awsclient.GardenClientProvider[awsclient.AwsStsClient] {
+	return func(ctx context.Context, region, key, secret string) (awsclient.AwsStsClient, error) {
 		acc, err := s.Login(key, secret)
 		if err != nil {
 			return nil, err

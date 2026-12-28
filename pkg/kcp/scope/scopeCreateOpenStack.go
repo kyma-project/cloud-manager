@@ -2,6 +2,7 @@ package scope
 
 import (
 	"context"
+
 	"github.com/kyma-project/cloud-manager/pkg/common"
 
 	"github.com/elliotchance/pie/v2"
@@ -25,8 +26,8 @@ func scopeCreateOpenStack(ctx context.Context, st composed.State) (error, contex
 			Scope: cloudcontrolv1beta1.ScopeInfo{
 				OpenStack: &cloudcontrolv1beta1.OpenStackScope{
 					VpcNetwork: common.GardenerVpcName(state.shootNamespace, state.shootName), // ???
-					DomainName: state.credentialData["domainName"],
-					TenantName: state.credentialData["tenantName"],
+					DomainName: state.subscriptionInfo.OpenStack.DomainName,
+					TenantName: state.subscriptionInfo.OpenStack.TenantName,
 					Network: cloudcontrolv1beta1.OpenStackNetwork{
 						Nodes:    ptr.Deref(state.shoot.Spec.Networking.Nodes, ""),
 						Pods:     ptr.Deref(state.shoot.Spec.Networking.Pods, ""),

@@ -2,9 +2,8 @@ package subscription
 
 import (
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
+	commongardener "github.com/kyma-project/cloud-manager/pkg/common/gardener"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
-	awsclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/client"
-	subscriptionclient "github.com/kyma-project/cloud-manager/pkg/kcp/subscription/client"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -17,20 +16,17 @@ type StateFactory interface {
 
 func NewStateFactory(
 	baseStateFactory composed.StateFactory,
-	awsStsClientProvider awsclient.GardenClientProvider[subscriptionclient.AwsStsClient],
-	alicloudStsClientProvider awsclient.GardenClientProvider[subscriptionclient.AlicloudStsClient],
+	credentialsResolver commongardener.CredentialsResolver,
 ) StateFactory {
 	return &stateFactory{
-		baseStateFactory:          baseStateFactory,
-		awsStsClientProvider:      awsStsClientProvider,
-		alicloudStsClientProvider: alicloudStsClientProvider,
+		baseStateFactory:    baseStateFactory,
+		credentialsResolver: credentialsResolver,
 	}
 }
 
 type stateFactory struct {
-	baseStateFactory          composed.StateFactory
-	awsStsClientProvider      awsclient.GardenClientProvider[subscriptionclient.AwsStsClient]
-	alicloudStsClientProvider awsclient.GardenClientProvider[subscriptionclient.AlicloudStsClient]
+	baseStateFactory    composed.StateFactory
+	credentialsResolver commongardener.CredentialsResolver
 }
 
 func (f *stateFactory) NewState(req ctrl.Request) *State {
@@ -38,8 +34,7 @@ func (f *stateFactory) NewState(req ctrl.Request) *State {
 
 	return newState(
 		baseState,
-		f.awsStsClientProvider,
-		f.alicloudStsClientProvider,
+		f.credentialsResolver,
 	)
 }
 
@@ -48,26 +43,23 @@ func (f *stateFactory) NewState(req ctrl.Request) *State {
 type State struct {
 	composed.State
 
-	awsStsClientProvider      awsclient.GardenClientProvider[subscriptionclient.AwsStsClient]
-	alicloudStsClientProvider awsclient.GardenClientProvider[subscriptionclient.AlicloudStsClient]
+	credentialsResolver commongardener.CredentialsResolver
 
 	gardenNamespace string
 	gardenerClient  client.Client
 	provider        cloudcontrolv1beta1.ProviderType
-	credentialData  map[string]string
+	credentials     *commongardener.CredentialsOutput
 
 	resources map[schema.GroupVersionKind][]metav1.PartialObjectMetadata
 }
 
 func newState(
 	baseState composed.State,
-	awsStsClientProvider awsclient.GardenClientProvider[subscriptionclient.AwsStsClient],
-	alicloudStsClientProvider awsclient.GardenClientProvider[subscriptionclient.AlicloudStsClient],
+	credentialsResolver commongardener.CredentialsResolver,
 ) *State {
 	return &State{
-		State:                     baseState,
-		awsStsClientProvider:      awsStsClientProvider,
-		alicloudStsClientProvider: alicloudStsClientProvider,
+		State:               baseState,
+		credentialsResolver: credentialsResolver,
 	}
 }
 

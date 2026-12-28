@@ -5,6 +5,7 @@ import (
 	"time"
 
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
+	commongardener "github.com/kyma-project/cloud-manager/pkg/common/gardener"
 	awsclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/client"
 	awsexposeddata "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/exposedData"
 	awsexposeddataclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/exposedData/client"
@@ -18,7 +19,6 @@ import (
 	sapexposeddata "github.com/kyma-project/cloud-manager/pkg/kcp/provider/sap/exposedData"
 	sapexposeddataclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/sap/exposedData/client"
 	kcpscope "github.com/kyma-project/cloud-manager/pkg/kcp/scope"
-	scopeclient "github.com/kyma-project/cloud-manager/pkg/kcp/scope/client"
 	skrruntime "github.com/kyma-project/cloud-manager/pkg/skr/runtime"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -33,8 +33,7 @@ import (
 func SetupScopeReconciler(
 	ctx context.Context,
 	kcpManager manager.Manager,
-	awsStsClientProvider awsclient.GardenClientProvider[scopeclient.AwsStsClient],
-	alicloudStsClientProvider awsclient.GardenClientProvider[scopeclient.AlicloudStsClient],
+	credentialsResolver commongardener.CredentialsResolver,
 	activeSkrCollection skrruntime.ActiveSkrCollection,
 	gcpServiceUsageClientProvider gcpclient.ClientProvider[gcpclient.ServiceUsageClient],
 	awsClientProvider awsclient.SkrClientProvider[awsexposeddataclient.Client],
@@ -45,8 +44,7 @@ func SetupScopeReconciler(
 	return NewScopeReconciler(
 		kcpscope.New(
 			kcpManager,
-			awsStsClientProvider,
-			alicloudStsClientProvider,
+			credentialsResolver,
 			activeSkrCollection,
 			gcpServiceUsageClientProvider,
 			awsexposeddata.NewStateFactory(awsClientProvider),

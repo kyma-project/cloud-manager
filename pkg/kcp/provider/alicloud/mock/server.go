@@ -6,14 +6,13 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
+	alicloudclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/client"
 	alicloudiprangeclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/iprange/client"
 	alicloudnfsinstanceclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/nfsinstance/client"
 	alicloudredisclusterclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/rediscluster/client"
 	alicloudredisinstanceclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/redisinstance/client"
 	alicloudvpcnetworkclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/vpcnetwork/client"
 	awsclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/client"
-	scopeclient "github.com/kyma-project/cloud-manager/pkg/kcp/scope/client"
-	subscriptionclient "github.com/kyma-project/cloud-manager/pkg/kcp/subscription/client"
 )
 
 var _ Server = (*server)(nil)
@@ -146,21 +145,8 @@ func (s *server) firstAccount() Account {
 	return nil
 }
 
-func (s *server) ScopeGardenProvider() awsclient.GardenClientProvider[scopeclient.AlicloudStsClient] {
-	return func(ctx context.Context, region, key, secret string) (scopeclient.AlicloudStsClient, error) {
-		a, err := s.Login(key, secret)
-		if err != nil {
-			a = s.firstAccount()
-		}
-		if a == nil {
-			return nil, ErrInvalidCredentials
-		}
-		return &mockStsClient{accountId: a.AccountId()}, nil
-	}
-}
-
-func (s *server) SubscriptionGardenProvider() awsclient.GardenClientProvider[subscriptionclient.AlicloudStsClient] {
-	return func(ctx context.Context, region, key, secret string) (subscriptionclient.AlicloudStsClient, error) {
+func (s *server) StsGardenProvider() awsclient.GardenClientProvider[alicloudclient.AlicloudStsClient] {
+	return func(ctx context.Context, region, key, secret string) (alicloudclient.AlicloudStsClient, error) {
 		a, err := s.Login(key, secret)
 		if err != nil {
 			a = s.firstAccount()
