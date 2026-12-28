@@ -2,7 +2,6 @@ package scope
 
 import (
 	"context"
-	"fmt"
 
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
@@ -38,11 +37,6 @@ type stateFactory struct {
 }
 
 func (f *stateFactory) NewState(ctx context.Context, namespacedName types.NamespacedName, baseState composed.State) (State, error) {
-	_, isObjWithStatus := baseState.Obj().(composed.ObjWithStatus)
-	_, isObjWithConditionsAndState := baseState.Obj().(composed.ObjWithConditionsAndState)
-	if !isObjWithStatus && !isObjWithConditionsAndState {
-		return nil, fmt.Errorf("object %T must preferably implement composed.ObjWithStatus, or eventually composed.ObjWithConditionsAndState", baseState.Obj())
-	}
 	kymaRef, err := f.scopeProvider.GetScope(ctx, namespacedName)
 	if err != nil {
 		return nil, err
@@ -77,6 +71,7 @@ func (s *myState) Scope() *cloudcontrolv1beta1.Scope {
 // ObjWithConditionsAndState returns object for legacy resources using composed.UpdateStatus.
 // It is preferred to use newer API style with composed.ObjWithStatus and composed.StatusPatcherComposed.
 // If this method returns nil, then use ObjWithStatus().
+// Both return nil for objects without status, such as core Kubernetes types.
 func (s *myState) ObjWithConditionsAndState() composed.ObjWithConditionsAndState {
 	obj, ok := s.Obj().(composed.ObjWithConditionsAndState)
 	if ok {

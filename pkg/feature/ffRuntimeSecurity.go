@@ -1,6 +1,6 @@
 package feature
 
-import "context"
+import cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 
 const (
 	runtimeSecurityAwsFlagName   = "runtimeSecurityAws"
@@ -8,15 +8,6 @@ const (
 	runtimeSecurityGcpFlagName   = "runtimeSecurityGcp"
 )
 
-var RuntimeSecurityAws = &runtimeSecurityInfo{flagName: runtimeSecurityAwsFlagName}
-var RuntimeSecurityAzure = &runtimeSecurityInfo{flagName: runtimeSecurityAzureFlagName}
-var RuntimeSecurityGcp = &runtimeSecurityInfo{flagName: runtimeSecurityGcpFlagName}
-
-type runtimeSecurityInfo struct {
-	flagName string
-}
-
-func (r *runtimeSecurityInfo) Value(ctx context.Context) bool {
-	v := provider.BoolVariation(ctx, r.flagName, false)
-	return v
-}
+var RuntimeSecurityAws = newProviderGate(runtimeSecurityAwsFlagName, cloudcontrolv1beta1.ProviderAws)
+var RuntimeSecurityAzure = newProviderGate(runtimeSecurityAzureFlagName, cloudcontrolv1beta1.ProviderAzure)
+var RuntimeSecurityGcp = newProviderGate(runtimeSecurityGcpFlagName, cloudcontrolv1beta1.ProviderGCP)

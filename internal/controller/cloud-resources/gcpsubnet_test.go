@@ -11,6 +11,7 @@ import (
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
 	"github.com/kyma-project/cloud-manager/pkg/common"
 	"github.com/kyma-project/cloud-manager/pkg/skr/gcprediscluster"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	. "github.com/onsi/ginkgo/v2"
@@ -19,6 +20,10 @@ import (
 )
 
 var _ = Describe("Feature: SKR GcpSubnet", func() {
+
+	BeforeEach(func() {
+		testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.GcpSubnet{})
+	})
 
 	It("Scenario: SKR GcpSubnet is created with specified CIDR", func() {
 

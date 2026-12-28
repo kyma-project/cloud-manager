@@ -1,5 +1,5 @@
 name: E2E tests
-run-name: E2E tests ${{ inputs.provider }} ${{ inputs.tags }} ${{ inputs.feature_flags }}
+run-name: E2E tests ${{ inputs.provider }} ${{ inputs.tags }} ${{ inputs.feature_config }}
 
 # Required GitHub Repository Configuration:
 #
@@ -31,13 +31,14 @@ on:
         required: false
         description: |
           Godog tags (provider automatically appended)
-      feature_flags:
+      feature_config:
         type: choice
         required: true
         options:
-          - ./pkg/feature/ff_edge.yaml
-          - ./pkg/feature/ff_ga.yaml
-        description: Feature flag file
+          - edge
+          - ga
+        default: edge
+        description: 'Feature config: edge (pkg/feature/edge) or ga (embedded)'
       debug:
         type: boolean
         description: Extra logs and prints
@@ -51,10 +52,10 @@ on:
       tags:
         type: string
         required: false
-      feature_flags:
+      feature_config:
         type: string
         required: false
-        default: ./pkg/feature/ff_edge.yaml
+        default: edge
       debug:
         type: boolean
         required: false
@@ -140,7 +141,7 @@ jobs:
           oidc_issuer_url: ${{ vars.OIDC_ISSUER_URL }}
           aws_role_to_assume: ${{ inputs.provider == 'aws' && vars.E2E_PEERING_TARGET_AWS_ROLE_TO_ASSUME || '' }}
           aws_region: ${{ inputs.provider == 'aws' && vars.E2E_PEERING_TARGET_AWS_REGION || '' }}
-          feature_flag_file: ${{ inputs.feature_flags || './pkg/feature/ff_edge.yaml' }}
+          feature_config: ${{ inputs.feature_config || 'edge' }}
 
       - name: Create shared instance
         env:

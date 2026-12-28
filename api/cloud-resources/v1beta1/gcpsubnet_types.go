@@ -80,7 +80,7 @@ func (in *GcpSubnet) GetObjectMeta() *metav1.ObjectMeta {
 }
 
 func (in *GcpSubnet) SpecificToFeature() featuretypes.FeatureName {
-	return featuretypes.FeatureRedisCluster // will be moved to undefined feature after GcpRedisCluster GA
+	return featuretypes.FeatureRedisCluster // moves to prerequisite once rediscluster is GA on gcp
 }
 
 func (in *GcpSubnet) SpecificToProviders() []string {

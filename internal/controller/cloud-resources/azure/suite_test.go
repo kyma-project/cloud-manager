@@ -24,6 +24,7 @@ import (
 
 	"github.com/kyma-project/cloud-manager/pkg/common/abstractions"
 	"github.com/kyma-project/cloud-manager/pkg/common/rate"
+	azureconfig "github.com/kyma-project/cloud-manager/pkg/kcp/provider/azure/config"
 
 	cloudresourcescontroller "github.com/kyma-project/cloud-manager/internal/controller/cloud-resources"
 	"github.com/kyma-project/cloud-manager/pkg/testinfra"
@@ -100,7 +101,11 @@ var _ = BeforeSuite(func() {
 	Expect(cloudresourcescontroller.SetupAzureRwxPvReconciler(
 		infra.Registry(), infra.AzureMock().RwxPvProvider())).NotTo(HaveOccurred())
 
+	// Short wait before a released PV file share is deleted; set before the controllers read it.
+	azureconfig.AzureConfig.AzureFileShareDeletionWaitDuration = time.Second
+
 	// Start controllers
+	testinfra.ExpectRegistryFeatures(infra.Registry(), infra.SKR().Scheme())
 	infra.StartSkrControllers(context.Background())
 })
 

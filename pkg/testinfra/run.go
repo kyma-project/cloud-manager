@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-logr/logr"
 	"github.com/google/uuid"
 	"github.com/kyma-project/cloud-manager/pkg/common/abstractions"
 	commonconfig "github.com/kyma-project/cloud-manager/pkg/common/config"
@@ -76,6 +77,10 @@ func StartEx(opts StartOptions) (Infra, error) {
 	envtestK8sVersion := os.Getenv("ENVTEST_K8S_VERSION")
 	if len(envtestK8sVersion) == 0 {
 		panic(errors.New("unable to resolve envtest version. Use env var ENVTEST_K8S_VERSION to specify it"))
+	}
+
+	if err := checkFeatureConfigDir(os.Getenv); err != nil {
+		return nil, err
 	}
 
 	if opts.CallerId == "" {
@@ -171,6 +176,14 @@ func StartEx(opts StartOptions) (Infra, error) {
 
 	ginkgo.By("All started")
 
+	collector, err := installFeatureErrors(composed.LoggerFromCtx(context.Background()).WithName("ff"), func(logger logr.Logger) error {
+		return feature.Initialize(context.Background(), logger)
+	})
+	infra.featureErrors = collector
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("error initializing features: %w", err), infra.stopEnvs())
+	}
+
 	// Create ENV
 	kcpMgr, err := ctrl.NewManager(infra.clusters[infraTypes.ClusterTypeKcp].cfg, ctrl.Options{
 		Scheme: infra.KCP().Scheme(),
@@ -256,11 +269,29 @@ func StartEx(opts StartOptions) (Infra, error) {
 
 	util.SetSpeedyTimingForTests()
 
-	if err := feature.Initialize(infra.Ctx(), composed.LoggerFromCtx(infra.Ctx()).WithName("ff")); err != nil {
-		return nil, fmt.Errorf("error initializing features: %w", err)
-	}
-
 	return infra, nil
+}
+
+// installFeatureErrors hands initialize a logger that records the feature errors logged through it, and forwards to base.
+func installFeatureErrors(base logr.Logger, initialize func(logr.Logger) error) (*featureErrors, error) {
+	collector, logger := newFeatureErrors(base)
+	return collector, initialize(logger)
+}
+
+// checkFeatureConfigDir fails when the feature config dir override is set but is not an existing directory.
+func checkFeatureConfigDir(getenv func(string) string) error {
+	dir := getenv(feature.EnvFeatureConfigDir)
+	if dir == "" {
+		return nil
+	}
+	info, err := os.Stat(dir)
+	if err != nil {
+		return fmt.Errorf("%s=%q is not accessible: %w", feature.EnvFeatureConfigDir, dir, err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("%s=%q is not a directory", feature.EnvFeatureConfigDir, dir)
+	}
+	return nil
 }
 
 func startCluster(crdsDirs []string, projectRoot, envtestK8sVersion string) (*envtest.Environment, *rest.Config, error) {

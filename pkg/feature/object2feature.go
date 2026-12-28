@@ -29,11 +29,10 @@ func tryFeatureAwareOnGK(gk schema.GroupKind, scheme *runtime.Scheme) (types.Fea
 	return "", false
 }
 
-// ObjectToFeature returns FeatureName specific to the object. It can return empty string
-// which means object is not specific to one certain feature, but to many or all.
-// It first checks if object implements types.FeatureAwareObject. If not then feature is determined
-// by fixed, hard coded determinations by its kind and group. If object has TypeMeta it will
-// be used to find GVK, otherwise provided scheme is looked up.
+// ObjectToFeature returns FeatureName specific to the object.
+// It first checks if the object implements types.FeatureAwareObject. If not, it resolves the object's
+// kind through the scheme, falling back to the kind and group of a CRD or Busola ConfigMap, and takes the
+// feature from the scheme's types.FeatureAwareObject. It returns types.FeatureUnknown if none matches.
 func ObjectToFeature(obj client.Object, scheme *runtime.Scheme) types.FeatureName {
 	if fa, ok := obj.(types.FeatureAwareObject); ok {
 		return fa.SpecificToFeature()

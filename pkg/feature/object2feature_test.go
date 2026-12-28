@@ -1,16 +1,17 @@
 package feature
 
 import (
-	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
-	"github.com/kyma-project/cloud-manager/pkg/common/objkind"
-	commonscheme "github.com/kyma-project/cloud-manager/pkg/common/scheme"
-	"github.com/kyma-project/cloud-manager/pkg/feature/types"
+	"testing"
+
 	"github.com/stretchr/testify/assert"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	"testing"
+	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
+	"github.com/kyma-project/cloud-manager/pkg/common/objkind"
+	commonscheme "github.com/kyma-project/cloud-manager/pkg/common/scheme"
+	"github.com/kyma-project/cloud-manager/pkg/feature/types"
 )
 
 func TestManifestResourceToFeature(t *testing.T) {
@@ -26,14 +27,14 @@ func TestManifestResourceToFeature(t *testing.T) {
 			{"AwsNfsVolumeBackup", &cloudresourcesv1beta1.AwsNfsVolumeBackup{}, types.FeatureNfsBackup},
 			{"AwsVpcPeering", &cloudresourcesv1beta1.AwsVpcPeering{}, types.FeaturePeering},
 			{"AzureVpcPeering", &cloudresourcesv1beta1.AzureVpcPeering{}, types.FeaturePeering},
-			{"CloudResources", &cloudresourcesv1beta1.CloudResources{}, ""},
+			{"CloudResources", &cloudresourcesv1beta1.CloudResources{}, types.FeatureModule},
 			{"GcpNfsVolumeBackup", &cloudresourcesv1beta1.GcpNfsVolumeBackup{}, types.FeatureNfsBackup},
 			{"GcpNfsVolumeRestore", &cloudresourcesv1beta1.GcpNfsVolumeRestore{}, types.FeatureNfsBackup},
 			{"GcpNfsVolume", &cloudresourcesv1beta1.GcpNfsVolume{}, types.FeatureNfs},
 			{"GcpRedisInstance", &cloudresourcesv1beta1.GcpRedisInstance{}, types.FeatureRedis},
-			{"GcpRedisInstance", &cloudresourcesv1beta1.AwsRedisInstance{}, types.FeatureRedis},
+			{"AwsRedisInstance", &cloudresourcesv1beta1.AwsRedisInstance{}, types.FeatureRedis},
 			{"GcpVpcPeering", &cloudresourcesv1beta1.GcpVpcPeering{}, types.FeaturePeering},
-			{"IpRange", &cloudresourcesv1beta1.IpRange{}, ""},
+			{"IpRange", &cloudresourcesv1beta1.IpRange{}, types.FeaturePrerequisite},
 			{"WafPolicy", &cloudresourcesv1beta1.WafPolicy{}, types.FeatureWAF},
 			{"Certificate", &cloudresourcesv1beta1.Certificate{}, types.FeatureCertificate},
 		}
@@ -59,14 +60,14 @@ func TestManifestResourceToFeature(t *testing.T) {
 			{"AwsNfsVolumeBackup", objkind.NewUnstructuredWithGVK(g, v, "AwsNfsVolumeBackup"), types.FeatureNfsBackup},
 			{"AwsVpcPeering", objkind.NewUnstructuredWithGVK(g, v, "AwsVpcPeering"), types.FeaturePeering},
 			{"AzureVpcPeering", objkind.NewUnstructuredWithGVK(g, v, "AzureVpcPeering"), types.FeaturePeering},
-			{"CloudResources", objkind.NewUnstructuredWithGVK(g, v, "CloudResources"), ""},
+			{"CloudResources", objkind.NewUnstructuredWithGVK(g, v, "CloudResources"), types.FeatureModule},
 			{"GcpNfsVolumeBackup", objkind.NewUnstructuredWithGVK(g, v, "GcpNfsVolumeBackup"), types.FeatureNfsBackup},
 			{"GcpNfsVolumeRestore", objkind.NewUnstructuredWithGVK(g, v, "GcpNfsVolumeRestore"), types.FeatureNfsBackup},
 			{"GcpNfsVolume", objkind.NewUnstructuredWithGVK(g, v, "GcpNfsVolume"), types.FeatureNfs},
 			{"GcpRedisInstance", objkind.NewUnstructuredWithGVK(g, v, "GcpRedisInstance"), types.FeatureRedis},
-			{"GcpRedisInstance", objkind.NewUnstructuredWithGVK(g, v, "AwsRedisInstance"), types.FeatureRedis},
+			{"AwsRedisInstance", objkind.NewUnstructuredWithGVK(g, v, "AwsRedisInstance"), types.FeatureRedis},
 			{"GcpVpcPeering", objkind.NewUnstructuredWithGVK(g, v, "GcpVpcPeering"), types.FeaturePeering},
-			{"IpRange", objkind.NewUnstructuredWithGVK(g, v, "IpRange"), ""},
+			{"IpRange", objkind.NewUnstructuredWithGVK(g, v, "IpRange"), types.FeaturePrerequisite},
 			{"WafPolicy", objkind.NewUnstructuredWithGVK(g, v, "WafPolicy"), types.FeatureWAF},
 			{"Certificate", objkind.NewUnstructuredWithGVK(g, v, "Certificate"), types.FeatureCertificate},
 		}
@@ -95,14 +96,14 @@ func TestManifestResourceToFeature(t *testing.T) {
 			{"AwsNfsVolumeBackup", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "AwsNfsVolumeBackup", g), types.FeatureNfsBackup},
 			{"AwsVpcPeering", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "AwsVpcPeering", g), types.FeaturePeering},
 			{"AzureVpcPeering", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "AzureVpcPeering", g), types.FeaturePeering},
-			{"CloudResources", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "CloudResources", g), ""},
+			{"CloudResources", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "CloudResources", g), types.FeatureModule},
 			{"GcpNfsVolumeBackup", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "GcpNfsVolumeBackup", g), types.FeatureNfsBackup},
 			{"GcpNfsVolumeRestore", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "GcpNfsVolumeRestore", g), types.FeatureNfsBackup},
 			{"GcpNfsVolume", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "GcpNfsVolume", g), types.FeatureNfs},
 			{"GcpRedisInstance", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "GcpRedisInstance", g), types.FeatureRedis},
-			{"GcpRedisInstance", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "AwsRedisInstance", g), types.FeatureRedis},
+			{"AwsRedisInstance", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "AwsRedisInstance", g), types.FeatureRedis},
 			{"GcpVpcPeering", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "GcpVpcPeering", g), types.FeaturePeering},
-			{"IpRange", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "IpRange", g), ""},
+			{"IpRange", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "IpRange", g), types.FeaturePrerequisite},
 			{"WafPolicy", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "WafPolicy", g), types.FeatureWAF},
 			{"Certificate", objkind.NewCrdUnstructuredWithKindGroup(t, baseCrdUnstructured, "Certificate", g), types.FeatureCertificate},
 		}
@@ -116,10 +117,6 @@ func TestManifestResourceToFeature(t *testing.T) {
 	})
 
 	t.Run("ObjectToFeature from Busola CM Unstructured", func(t *testing.T) {
-		baseCrdUnstructured := &unstructured.Unstructured{Object: map[string]any{}}
-		baseCrdUnstructured.SetAPIVersion("apiextensions.k8s.io/v1")
-		baseCrdUnstructured.SetKind("CustomResourceDefinition")
-
 		objList := []struct {
 			title    string
 			obj      *unstructured.Unstructured
@@ -129,14 +126,14 @@ func TestManifestResourceToFeature(t *testing.T) {
 			{"AwsNfsVolumeBackup", objkind.NewBusolaCmUnstructuredKindGroup(t, "AwsNfsVolumeBackup"), types.FeatureNfsBackup},
 			{"AwsVpcPeering", objkind.NewBusolaCmUnstructuredKindGroup(t, "AwsVpcPeering"), types.FeaturePeering},
 			{"AzureVpcPeering", objkind.NewBusolaCmUnstructuredKindGroup(t, "AzureVpcPeering"), types.FeaturePeering},
-			{"CloudResources", objkind.NewBusolaCmUnstructuredKindGroup(t, "CloudResources"), ""},
+			{"CloudResources", objkind.NewBusolaCmUnstructuredKindGroup(t, "CloudResources"), types.FeatureModule},
 			{"GcpNfsVolumeBackup", objkind.NewBusolaCmUnstructuredKindGroup(t, "GcpNfsVolumeBackup"), types.FeatureNfsBackup},
 			{"GcpNfsVolumeRestore", objkind.NewBusolaCmUnstructuredKindGroup(t, "GcpNfsVolumeRestore"), types.FeatureNfsBackup},
 			{"GcpNfsVolume", objkind.NewBusolaCmUnstructuredKindGroup(t, "GcpNfsVolume"), types.FeatureNfs},
 			{"GcpRedisInstance", objkind.NewBusolaCmUnstructuredKindGroup(t, "GcpRedisInstance"), types.FeatureRedis},
-			{"GcpRedisInstance", objkind.NewBusolaCmUnstructuredKindGroup(t, "AwsRedisInstance"), types.FeatureRedis},
+			{"AwsRedisInstance", objkind.NewBusolaCmUnstructuredKindGroup(t, "AwsRedisInstance"), types.FeatureRedis},
 			{"GcpVpcPeering", objkind.NewBusolaCmUnstructuredKindGroup(t, "GcpVpcPeering"), types.FeaturePeering},
-			{"IpRange", objkind.NewBusolaCmUnstructuredKindGroup(t, "IpRange"), ""},
+			{"IpRange", objkind.NewBusolaCmUnstructuredKindGroup(t, "IpRange"), types.FeaturePrerequisite},
 			{"WafPolicy", objkind.NewBusolaCmUnstructuredKindGroup(t, "WafPolicy"), types.FeatureWAF},
 			{"Certificate", objkind.NewBusolaCmUnstructuredKindGroup(t, "Certificate"), types.FeatureCertificate},
 		}

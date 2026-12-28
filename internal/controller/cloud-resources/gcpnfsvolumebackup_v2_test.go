@@ -8,6 +8,7 @@ import (
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
 	skrgcpnfsvol "github.com/kyma-project/cloud-manager/pkg/skr/gcpnfsvolume"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	. "github.com/onsi/ginkgo/v2"
@@ -17,6 +18,10 @@ import (
 )
 
 var _ = Describe("Feature: SKR GcpNfsVolumeBackup V2", func() {
+
+	BeforeEach(func() {
+		testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.GcpNfsVolumeBackup{})
+	})
 
 	It("Scenario: SKR GcpNfsVolumeBackup V2 is created and deleted", func() {
 		gcpMock := infra.GcpMock2().NewSubscription("nfs-backup-v2")

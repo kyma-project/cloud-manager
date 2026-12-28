@@ -30,13 +30,14 @@ on:
         required: false
         description: |
           Godog tags (provider automatically appended)
-      feature_flags:
+      feature_config:
         type: choice
         required: true
         options:
-          - ./pkg/feature/ff_edge.yaml
-          - ./pkg/feature/ff_ga.yaml
-        description: Feature flag file
+          - edge
+          - ga
+        default: edge
+        description: 'Feature config: edge (pkg/feature/edge) or ga (embedded)'
       debug:
         type: boolean
         description: Extra logs and prints
@@ -62,7 +63,7 @@ jobs:
     with:
       provider: aws
       tags: ${{ inputs.tags }}
-      feature_flags: ${{ inputs.feature_flags || './pkg/feature/ff_edge.yaml' }}
+      feature_config: ${{ inputs.feature_config || 'edge' }}
       debug: ${{ inputs.debug || true }}
   azure:
     if: ${{ github.event_name == 'schedule' || inputs.azure }}
@@ -73,7 +74,7 @@ jobs:
     with:
       provider: azure
       tags: ${{ inputs.tags }}
-      feature_flags: ${{ inputs.feature_flags || './pkg/feature/ff_edge.yaml' }}
+      feature_config: ${{ inputs.feature_config || 'edge' }}
       debug: ${{ inputs.debug || true }}
   gcp:
     if: ${{ github.event_name == 'schedule' || inputs.gcp }}
@@ -84,7 +85,7 @@ jobs:
     with:
       provider: gcp
       tags: ${{ inputs.tags }}
-      feature_flags: ${{ inputs.feature_flags || './pkg/feature/ff_edge.yaml' }}
+      feature_config: ${{ inputs.feature_config || 'edge' }}
       debug: ${{ inputs.debug || true }}
 
   alicloud:
@@ -96,7 +97,7 @@ jobs:
     with:
       provider: alicloud
       tags: ${{ inputs.tags }}
-      feature_flags: ${{ inputs.feature_flags || './pkg/feature/ff_edge.yaml' }}
+      feature_config: ${{ inputs.feature_config || 'edge' }}
       debug: ${{ inputs.debug || true }}
 
   notify:

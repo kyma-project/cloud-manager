@@ -31,3 +31,16 @@ func ParseProviderType(provider string) (ProviderType, error) {
 		return "", fmt.Errorf("invalid provider: %s", provider)
 	}
 }
+
+func AllProviderTypes() []ProviderType {
+	return []ProviderType{ProviderAws, ProviderAzure, ProviderGCP, ProviderOpenStack, ProviderAlicloud}
+}
+
+func AllProviders() []string {
+	types := AllProviderTypes()
+	providers := make([]string, len(types))
+	for i, p := range types {
+		providers[i] = string(p)
+	}
+	return providers
+}

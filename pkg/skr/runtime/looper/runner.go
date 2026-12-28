@@ -10,7 +10,6 @@ import (
 
 	"github.com/go-logr/logr"
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
-	"github.com/kyma-project/cloud-manager/pkg/common"
 	"github.com/kyma-project/cloud-manager/pkg/feature"
 	"github.com/kyma-project/cloud-manager/pkg/metrics"
 	scopeprovider "github.com/kyma-project/cloud-manager/pkg/skr/common/scope/provider"
@@ -22,7 +21,6 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/utils/ptr"
-	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/cluster"
 )
 
@@ -62,15 +60,19 @@ type SkrRunner interface {
 }
 
 func NewSkrRunnerWithNoopStatusSaver(reg registry.SkrRegistry, kcpCluster cluster.Cluster, kymaName string) SkrRunner {
-	return NewSkrRunner(reg, kcpCluster, NewNoopStatusSaver(), kymaName)
+	return NewSkrRunner(reg, kcpCluster, NewNoopStatusSaver(), kymaName, newProductionFeatureGate())
 }
 
-func NewSkrRunner(reg registry.SkrRegistry, kcpCluster cluster.Cluster, skrStatusSaver SkrStatusSaver, kymaName string) SkrRunner {
+// NewSkrRunner returns a runner that gates its items with gate, which must be non-nil.
+func NewSkrRunner(reg registry.SkrRegistry, kcpCluster cluster.Cluster, skrStatusSaver SkrStatusSaver, kymaName string, gate FeatureGate) SkrRunner {
 	return &skrRunner{
 		kcpCluster:     kcpCluster,
 		registry:       reg,
 		skrStatusSaver: skrStatusSaver,
 		kymaName:       kymaName,
+		gate:           gate,
+
+		skrProvidersPath: skrruntimeconfig.SkrRuntimeConfig.ProvidersDir,
 	}
 }
 
@@ -79,6 +81,9 @@ type skrRunner struct {
 	registry       registry.SkrRegistry
 	skrStatusSaver SkrStatusSaver
 	kymaName       string
+	gate           FeatureGate
+
+	skrProvidersPath string
 
 	scopeProvider scopeprovider.ScopeProviderRegistry
 
@@ -87,11 +92,33 @@ type skrRunner struct {
 	stopped bool
 }
 
-func (r *skrRunner) isObjectActiveForProvider(scheme *runtime.Scheme, provider *cloudcontrolv1beta1.ProviderType, obj client.Object) bool {
-	if provider == nil {
-		return true
+// itemStarter starts the indexers and controllers the runner has decided to start.
+type itemStarter interface {
+	IndexField(ctx context.Context, indexer registry.SkrIndexer) error
+	SetupWithManager(b registry.Builder) error
+}
+
+type managerItemStarter struct {
+	skrManager skrmanager.SkrManager
+	args       reconcile2.ReconcilerArguments
+}
+
+func (s *managerItemStarter) IndexField(ctx context.Context, indexer registry.SkrIndexer) error {
+	return indexer.IndexField(ctx, s.skrManager.GetFieldIndexer())
+}
+
+func (s *managerItemStarter) SetupWithManager(b registry.Builder) error {
+	return b.SetupWithManager(s.skrManager, s.args)
+}
+
+func (r *skrRunner) newInstaller(skrStatus *SkrStatus, logger logr.Logger) *installer {
+	return &installer{
+		skrStatus:        skrStatus,
+		skrProvidersPath: r.skrProvidersPath,
+		logger:           logger,
+		gate:             r.gate,
+		settleDelay:      installerSettleDelay,
 	}
-	return common.ObjSupportsProvider(obj, scheme, string(*provider))
 }
 
 func (r *skrRunner) ScopeProvider() scopeprovider.ScopeProviderRegistry {
@@ -135,11 +162,7 @@ func (r *skrRunner) Run(ctx context.Context, skrManager skrmanager.SkrManager, o
 		tInstaller := time.Now()
 		if options.provider != nil {
 			//logger.Info(fmt.Sprintf("This SKR cluster is started with provider option %s", ptr.Deref(options.provider, "")))
-			instlr := &installer{
-				skrStatus:        skrStatus,
-				skrProvidersPath: skrruntimeconfig.SkrRuntimeConfig.ProvidersDir,
-				logger:           logger,
-			}
+			instlr := r.newInstaller(skrStatus, logger)
 			err = instlr.Handle(ctx, string(ptr.Deref(options.provider, "")), ToCluster(skrManager))
 			if err != nil {
 				metrics.SkrLooperConnectPhaseSeconds.WithLabelValues("installer", r.kymaName, strconv.FormatBool(ctx.Err() != nil)).Observe(time.Since(tInstaller).Seconds())
@@ -167,79 +190,14 @@ func (r *skrRunner) Run(ctx context.Context, skrManager skrmanager.SkrManager, o
 			IgnoreWatchErrors: skrManager.IgnoreWatchErrors,
 		}
 
-		for _, indexer := range r.registry.Indexers() {
-			ctx := feature.ContextBuilderFromCtx(ctx).
-				Provider(util.CastInterfaceToString(options.provider)).
-				KindsFromObject(indexer.Obj(), skrManager.GetScheme()).
-				FeatureFromObject(indexer.Obj(), skrManager.GetScheme()).
-				Build(ctx)
-			//logger := feature.DecorateLogger(ctx, logger)
+		starter := &managerItemStarter{skrManager: skrManager, args: rArgs}
 
-			handle := skrStatus.Handle(ctx, "Indexer")
-			handle.WithObj(indexer.Obj())
-
-			if r.isObjectActiveForProvider(skrManager.GetScheme(), options.provider, indexer.Obj()) &&
-				!feature.ApiDisabled.Value(ctx) {
-				handle.Starting()
-				err = indexer.IndexField(ctx, skrManager.GetFieldIndexer())
-				if err != nil {
-					handle.Error(err)
-					err = fmt.Errorf("index filed error for %T: %w", indexer.Obj(), err)
-					return
-				}
-				//logger.
-				//	WithValues(
-				//		"object", fmt.Sprintf("%T", indexer.Obj()),
-				//		"field", indexer.Field(),
-				//		"optionsProvider", ptr.Deref(options.provider, ""),
-				//	).
-				//	Info("Starting indexer")
-			} else {
-				handle.ApiDisabled()
-				//logger.
-				//	WithValues(
-				//		"object", fmt.Sprintf("%T", indexer.Obj()),
-				//		"field", indexer.Field(),
-				//		"optionsProvider", ptr.Deref(options.provider, ""),
-				//	).
-				//	Info("Not creating indexer due to disabled API")
-			}
+		if err = r.startIndexers(ctx, skrStatus, skrManager.GetScheme(), options.provider, starter); err != nil {
+			return
 		}
 
-		for _, b := range r.registry.Builders() {
-			ctx := feature.ContextBuilderFromCtx(ctx).
-				Provider(util.CastInterfaceToString(options.provider)).
-				KindsFromObject(b.GetForObj(), skrManager.GetScheme()).
-				FeatureFromObject(b.GetForObj(), skrManager.GetScheme()).
-				Build(ctx)
-			//logger := feature.DecorateLogger(ctx, logger)
-
-			handle := skrStatus.Handle(ctx, "Controller")
-
-			if r.isObjectActiveForProvider(skrManager.GetScheme(), options.provider, b.GetForObj()) &&
-				!feature.ApiDisabled.Value(ctx) {
-				handle.Starting()
-				err = b.SetupWithManager(skrManager, rArgs)
-				if err != nil {
-					handle.Error(err)
-					err = fmt.Errorf("setup with manager error for %T: %w", b.GetForObj(), err)
-					return
-				}
-				//logger.
-				//	WithValues(
-				//		"registryBuilderObject", fmt.Sprintf("%T", b.GetForObj()),
-				//		"optionsProvider", ptr.Deref(options.provider, ""),
-				//	).
-				//	Info("Starting controller")
-			} else {
-				handle.ApiDisabled()
-				//logger.
-				//	WithValues(
-				//		"registryBuilderObject", fmt.Sprintf("%T", b.GetForObj()),
-				//		"optionsProvider", ptr.Deref(options.provider, ""),
-				//	).
-				//	Info("Not starting controller due to disabled API")
-			}
+		if err = r.startControllers(ctx, skrStatus, skrManager.GetScheme(), options.provider, starter); err != nil {
+			return
 		}
 
 		skrStatus.Connected()
@@ -270,6 +228,72 @@ func (r *skrRunner) Run(ctx context.Context, skrManager skrmanager.SkrManager, o
 		}
 	})
 	return
+}
+
+// recordGateDecision records the gate's decision on the handle and tells whether the item is to be started.
+func (r *skrRunner) recordGateDecision(ctx context.Context, handle *KindHandle, binding FeatureBinding, provider string) bool {
+	outcome, _ := r.gate.Decide(ctx, binding, provider)
+	switch outcome {
+	case FeatureGateNotSupportedByProvider:
+		handle.NotSupportedByProvider()
+		return false
+	case FeatureGateEnabled:
+		handle.RecordFeatureDecision(true)
+		return true
+	}
+	handle.RecordFeatureDecision(false)
+	return false
+}
+
+func (r *skrRunner) startIndexers(ctx context.Context, skrStatus *SkrStatus, scheme *runtime.Scheme, provider *cloudcontrolv1beta1.ProviderType, starter itemStarter) error {
+	providerName := string(ptr.Deref(provider, ""))
+	for _, indexer := range r.registry.Indexers() {
+		binding := BindingForObject(BindingKindIndexer, indexer.Obj(), scheme)
+		ctx := feature.ContextBuilderFromCtx(ctx).
+			Provider(providerName).
+			KindsFromObject(indexer.Obj(), scheme).
+			Feature(binding.Feature).
+			Build(ctx)
+
+		handle := skrStatus.Handle(ctx, string(binding.Kind))
+		handle.WithObj(indexer.Obj())
+
+		if !r.recordGateDecision(ctx, handle, binding, providerName) {
+			continue
+		}
+		handle.Starting()
+		if err := starter.IndexField(ctx, indexer); err != nil {
+			handle.Error(err)
+			return fmt.Errorf("index field error for %s: %w", binding.Subject, err)
+		}
+	}
+	return nil
+}
+
+func (r *skrRunner) startControllers(ctx context.Context, skrStatus *SkrStatus, scheme *runtime.Scheme, provider *cloudcontrolv1beta1.ProviderType, starter itemStarter) error {
+	providerName := string(ptr.Deref(provider, ""))
+	for _, b := range r.registry.Builders() {
+		binding := BindingForBuilder(b, scheme)
+		cb := feature.ContextBuilderFromCtx(ctx).
+			Provider(providerName).
+			Feature(binding.Feature)
+		if b.GetForObj() != nil {
+			cb = cb.KindsFromObject(b.GetForObj(), scheme)
+		}
+		ctx := cb.Build(ctx)
+
+		handle := skrStatus.Handle(ctx, string(binding.Kind))
+
+		if !r.recordGateDecision(ctx, handle, binding, providerName) {
+			continue
+		}
+		handle.Starting()
+		if err := starter.SetupWithManager(b); err != nil {
+			handle.Error(err)
+			return fmt.Errorf("setup with manager error for %s: %w", binding.Subject, err)
+		}
+	}
+	return nil
 }
 
 func (r *skrRunner) saveSkrStatus(ctx context.Context, skrStatus *SkrStatus, logger logr.Logger) {
