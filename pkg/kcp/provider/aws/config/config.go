@@ -113,3 +113,16 @@ func (c *AwsConfigStruct) AfterConfigLoaded() {
 		c.EfsOrphanRecovery.Mode = EfsOrphanRecoveryModeOff
 	}
 }
+
+func (c *AwsConfigStruct) AnchorRegion() string {
+	switch c.ArnPartition {
+	case "aws-us-gov":
+		return "us-gov-west-1"
+	case "aws-cn":
+		return "cn-north-1"
+	case "aws-eusc":
+		return "eusc-de-east-1"
+	default:
+		return "us-east-1"
+	}
+}

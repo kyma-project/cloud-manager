@@ -21,7 +21,7 @@ func gardenerCredentialsRead(ctx context.Context, st composed.State) (error, con
 	}
 
 	state.provider = cloudcontrolv1beta1.ProviderType(out.Provider)
-	state.credentialData = out.CredentialsData
+	state.credentials = out
 
 	return nil, ctx
 }

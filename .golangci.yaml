@@ -63,8 +63,8 @@ linters:
         - pkg: github.com/kyma-project/cloud-manager/pkg/kcp/nfsinstance/types
           alias: nfsinstancetypes
 
-        - pkg: github.com/kyma-project/cloud-manager/pkg/kcp/scope/client
-          alias: scopeclient
+        - pkg: github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/client
+          alias: alicloudclient
 
         - pkg: github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/client
           alias: awsclient

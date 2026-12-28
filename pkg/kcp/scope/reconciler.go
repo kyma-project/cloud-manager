@@ -5,16 +5,15 @@ import (
 	"time"
 
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
+	commongardener "github.com/kyma-project/cloud-manager/pkg/common/gardener"
 	"github.com/kyma-project/cloud-manager/pkg/common/statewithscope"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
 	"github.com/kyma-project/cloud-manager/pkg/feature"
-	awsclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/client"
 	awsexposeddata "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/exposedData"
 	azureexposeddata "github.com/kyma-project/cloud-manager/pkg/kcp/provider/azure/exposedData"
 	gcpclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/gcp/client"
 	gcpexposeddata "github.com/kyma-project/cloud-manager/pkg/kcp/provider/gcp/exposedData"
 	sapexposeddata "github.com/kyma-project/cloud-manager/pkg/kcp/provider/sap/exposedData"
-	scopeclient "github.com/kyma-project/cloud-manager/pkg/kcp/scope/client"
 	skrruntime "github.com/kyma-project/cloud-manager/pkg/skr/runtime"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -34,8 +33,7 @@ type ScopeReconciler interface {
 
 func New(
 	mgr manager.Manager,
-	awsStsClientProvider awsclient.GardenClientProvider[scopeclient.AwsStsClient],
-	alicloudStsClientProvider awsclient.GardenClientProvider[scopeclient.AlicloudStsClient],
+	credentialsResolver commongardener.CredentialsResolver,
 	activeSkrCollection skrruntime.ActiveSkrCollection,
 	// keep gcpServiceUsageClientProvider separate from the expose data client, since SRE will start enabling APIs soon,
 	// so gcpServiceUsageClientProvider will be removed completely
@@ -49,8 +47,7 @@ func New(
 		NewStateFactory(
 			composed.NewStateFactory(composed.NewStateClusterFromCluster(mgr)),
 			activeSkrCollection,
-			awsStsClientProvider,
-			alicloudStsClientProvider,
+			credentialsResolver,
 			gcpServiceUsageClientProvider,
 		),
 		awsStateFactory,
@@ -130,6 +127,7 @@ func (r *scopeReconciler) newAction() composed.Action {
 					shootNameMustHave,
 					shootLoad,
 					gardenerCredentialsLoad,
+					gardenerCredentialsResolve,
 					scopeCreate,
 					scopeEnsureCommonFields,
 					scopeSave,

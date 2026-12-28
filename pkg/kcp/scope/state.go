@@ -3,10 +3,9 @@ package scope
 import (
 	gardenertypes "github.com/gardener/gardener/pkg/apis/core/v1beta1"
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
+	commongardener "github.com/kyma-project/cloud-manager/pkg/common/gardener"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
-	awsclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/client"
 	gcpclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/gcp/client"
-	scopeclient "github.com/kyma-project/cloud-manager/pkg/kcp/scope/client"
 	scopetypes "github.com/kyma-project/cloud-manager/pkg/kcp/scope/types"
 	skrruntime "github.com/kyma-project/cloud-manager/pkg/skr/runtime"
 	"github.com/kyma-project/cloud-manager/pkg/util"
@@ -22,15 +21,13 @@ type StateFactory interface {
 func NewStateFactory(
 	baseStateFactory composed.StateFactory,
 	activeSkrCollection skrruntime.ActiveSkrCollection,
-	awsStsClientProvider awsclient.GardenClientProvider[scopeclient.AwsStsClient],
-	alicloudStsClientProvider awsclient.GardenClientProvider[scopeclient.AlicloudStsClient],
+	credentialsResolver commongardener.CredentialsResolver,
 	gcpServiceUsageClientProvider gcpclient.ClientProvider[gcpclient.ServiceUsageClient],
 ) StateFactory {
 	return &stateFactory{
 		baseStateFactory:              baseStateFactory,
 		activeSkrCollection:           activeSkrCollection,
-		awsStsClientProvider:          awsStsClientProvider,
-		alicloudStsClientProvider:     alicloudStsClientProvider,
+		credentialsResolver:           credentialsResolver,
 		gcpServiceUsageClientProvider: gcpServiceUsageClientProvider,
 	}
 }
@@ -38,8 +35,7 @@ func NewStateFactory(
 type stateFactory struct {
 	baseStateFactory              composed.StateFactory
 	activeSkrCollection           skrruntime.ActiveSkrCollection
-	awsStsClientProvider          awsclient.GardenClientProvider[scopeclient.AwsStsClient]
-	alicloudStsClientProvider     awsclient.GardenClientProvider[scopeclient.AlicloudStsClient]
+	credentialsResolver           commongardener.CredentialsResolver
 	gcpServiceUsageClientProvider gcpclient.ClientProvider[gcpclient.ServiceUsageClient]
 }
 
@@ -49,8 +45,7 @@ func (f *stateFactory) NewState(req ctrl.Request) *State {
 	return newState(
 		baseState,
 		f.activeSkrCollection,
-		f.awsStsClientProvider,
-		f.alicloudStsClientProvider,
+		f.credentialsResolver,
 		f.gcpServiceUsageClientProvider,
 	)
 }
@@ -60,17 +55,14 @@ func (f *stateFactory) NewState(req ctrl.Request) *State {
 func newState(
 	baseState composed.State,
 	activeSkrCollection skrruntime.ActiveSkrCollection,
-	awsStsClientProvider awsclient.GardenClientProvider[scopeclient.AwsStsClient],
-	alicloudStsClientProvider awsclient.GardenClientProvider[scopeclient.AlicloudStsClient],
+	credentialsResolver commongardener.CredentialsResolver,
 	gcpServiceUsageClientProvider gcpclient.ClientProvider[gcpclient.ServiceUsageClient],
 ) *State {
 	return &State{
 		State:                         baseState,
 		activeSkrCollection:           activeSkrCollection,
-		awsStsClientProvider:          awsStsClientProvider,
-		alicloudStsClientProvider:     alicloudStsClientProvider,
+		credentialsResolver:           credentialsResolver,
 		gcpServiceUsageClientProvider: gcpServiceUsageClientProvider,
-		credentialData:                map[string]string{},
 	}
 }
 
@@ -89,14 +81,15 @@ type State struct {
 
 	gardenerClient client.Client
 
-	provider       cloudcontrolv1beta1.ProviderType
-	shoot          *gardenertypes.Shoot
-	credentialData map[string]string
+	provider cloudcontrolv1beta1.ProviderType
+	shoot    *gardenertypes.Shoot
+
+	credentials      *commongardener.CredentialsOutput
+	subscriptionInfo *cloudcontrolv1beta1.SubscriptionInfo
 
 	kcpNetworkKyma *cloudcontrolv1beta1.Network
 
-	awsStsClientProvider          awsclient.GardenClientProvider[scopeclient.AwsStsClient]
-	alicloudStsClientProvider     awsclient.GardenClientProvider[scopeclient.AlicloudStsClient]
+	credentialsResolver           commongardener.CredentialsResolver
 	gcpServiceUsageClientProvider gcpclient.ClientProvider[gcpclient.ServiceUsageClient]
 
 	nuke *cloudcontrolv1beta1.Nuke

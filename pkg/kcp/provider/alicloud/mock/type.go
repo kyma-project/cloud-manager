@@ -1,14 +1,13 @@
 package mock
 
 import (
+	alicloudclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/client"
 	alicloudiprangeclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/iprange/client"
 	alicloudnfsinstanceclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/nfsinstance/client"
 	alicloudredisclusterclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/rediscluster/client"
 	alicloudredisinstanceclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/redisinstance/client"
 	alicloudvpcnetworkclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/vpcnetwork/client"
 	awsclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/client"
-	scopeclient "github.com/kyma-project/cloud-manager/pkg/kcp/scope/client"
-	subscriptionclient "github.com/kyma-project/cloud-manager/pkg/kcp/subscription/client"
 )
 
 // VpcConfig is the test-side seeding API for VPCs and vSwitches.
@@ -94,12 +93,9 @@ type Providers interface {
 	NfsInstanceClientProvider() alicloudnfsinstanceclient.ClientProvider
 	RedisInstanceClientProvider() alicloudredisinstanceclient.ClientProvider
 	RedisClusterClientProvider() alicloudredisclusterclient.ClientProvider
-	// ScopeGardenProvider yields the STS client the scope reconciler uses to
+	// StsGardenProvider yields the STS client the credentials resolver uses to
 	// resolve the account id via GetCallerIdentity.
-	ScopeGardenProvider() awsclient.GardenClientProvider[scopeclient.AlicloudStsClient]
-	// SubscriptionGardenProvider yields the STS client the subscription reconciler
-	// uses to resolve the account id via GetCallerIdentity.
-	SubscriptionGardenProvider() awsclient.GardenClientProvider[subscriptionclient.AlicloudStsClient]
+	StsGardenProvider() awsclient.GardenClientProvider[alicloudclient.AlicloudStsClient]
 }
 
 // Server is the top-level mock - owns accounts and yields providers.

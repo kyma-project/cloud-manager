@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"errors"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/aws/retry"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -29,6 +30,9 @@ func NewGardenConfig(ctx context.Context, region, key, secret string) (cfg aws.C
 			},
 		),
 	)
+	if err != nil {
+		return
+	}
 	cfg.APIOptions = append(cfg.APIOptions, func(stack *smithymiddleware.Stack) error {
 		return stack.Deserialize.Add(metrics.AwsReportMetricsMiddleware(), smithymiddleware.After)
 	})

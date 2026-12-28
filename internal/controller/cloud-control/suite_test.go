@@ -92,12 +92,15 @@ var _ = BeforeSuite(func() {
 	cloudcontrolv1beta1.AutomaticNuke = false
 
 	// Setup controllers
+	credentialsResolver := commongardener.NewCredentialsResolver(
+		infra.AwsMock().StsGardenProvider(),
+		infra.AlicloudMock().StsGardenProvider(),
+	)
 	// Scope
 	Expect(SetupScopeReconciler(
 		infra.Ctx(),
 		infra.KcpManager(),
-		infra.AwsMock().ScopeGardenProvider(),
-		infra.AlicloudMock().ScopeGardenProvider(),
+		credentialsResolver,
 		infra.ActiveSkrCollection(),
 		infra.GcpMock().ServiceUsageClientProvider(),
 		infra.AwsMock().ExposedDataProvider(),
@@ -207,8 +210,7 @@ var _ = BeforeSuite(func() {
 	// Subscription
 	Expect(SetupSubscriptionReconciler(
 		infra.KcpManager(),
-		infra.AwsMock().SubscriptionGardenProvider(),
-		infra.AlicloudMock().SubscriptionGardenProvider(),
+		credentialsResolver,
 	)).To(Succeed())
 	// Runtime
 	Expect(SetupRuntimeReconciler(
