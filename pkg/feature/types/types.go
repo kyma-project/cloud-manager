@@ -6,14 +6,15 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
-type Provider interface {
-	BoolVariation(ctx context.Context, flagKey string, defaultValue bool) bool
-	IntVariation(ctx context.Context, flagKey string, defaultValue int) int
-	Float64Variation(ctx context.Context, flagKey string, defaultValue float64) float64
-	StringVariation(ctx context.Context, flagKey string, defaultValue string) string
-	JSONArrayVariation(ctx context.Context, flagKey string, defaultValue []any) []any
-	JSONVariation(ctx context.Context, flagKey string, defaultValue map[string]any) map[string]any
-}
+const (
+	// EnvConfigDir is the environment variable naming the config directory.
+	EnvConfigDir = "CONFIG_DIR"
+	// DefaultConfigDir is the config directory when no variable names one.
+	DefaultConfigDir = "./config/config"
+)
+
+// BrokerPlanTrial is the broker plan name of trial accounts.
+const BrokerPlanTrial = "trial"
 
 type LandscapeName = string
 
@@ -26,7 +27,9 @@ const (
 type FeatureName = string
 
 const (
-	FeatureUnknown FeatureName = "unknown"
+	FeatureUnknown      FeatureName = "unknown"
+	FeatureModule       FeatureName = "module"
+	FeaturePrerequisite FeatureName = "prerequisite"
 
 	FeatureCertificate       FeatureName = "certificate"
 	FeatureNfs               FeatureName = "nfs"
@@ -37,6 +40,7 @@ const (
 	FeatureAzureManagedRedis FeatureName = "azureManagedRedis"
 	FeatureVpcDnsLink        FeatureName = "vpcdnslink"
 	FeatureWAF               FeatureName = "waf"
+	FeatureAzureRwxPv        FeatureName = "azureRwxPv"
 )
 
 type PlaneName = string
@@ -69,10 +73,15 @@ type Feature[T any] interface {
 	Value(ctx context.Context) T
 }
 
+type FeatureToggle interface {
+	Feature[bool]
+	FeatureName() FeatureName
+}
+
 type FeatureAwareObject interface {
 	client.Object
-	// SpecificToFeature returns FeatureName this resource belongs too. If not specific to certain feature
-	// it should return empty string
+	// SpecificToFeature returns the FeatureName this resource belongs to, or FeatureModule or
+	// FeaturePrerequisite for resources that are not part of a single feature.
 	SpecificToFeature() FeatureName
 }
 

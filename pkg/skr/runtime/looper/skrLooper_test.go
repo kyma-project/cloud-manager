@@ -6,11 +6,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-logr/logr"
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
+	commonscheme "github.com/kyma-project/cloud-manager/pkg/common/scheme"
+	"github.com/kyma-project/cloud-manager/pkg/skr/runtime/registry"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	clocktesting "k8s.io/utils/clock/testing"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/cluster"
 )
 
 func kymaObj(name string) *unstructured.Unstructured {
@@ -145,4 +151,26 @@ func TestNotificationWorkerFifoDrainDoesNotTouchCyclic(t *testing.T) {
 
 	col.cyclicQueue.ShutDown()
 	col.notifQueue.ShutDown()
+}
+
+// stubKcpCluster serves the two clients New reads from its cluster.
+type stubKcpCluster struct {
+	cluster.Cluster
+	clnt client.WithWatch
+}
+
+func (c *stubKcpCluster) GetAPIReader() client.Reader { return c.clnt }
+func (c *stubKcpCluster) GetClient() client.Client    { return c.clnt }
+
+func TestLooperHandsOneGateToEveryRunner(t *testing.T) {
+	clnt := fake.NewClientBuilder().WithScheme(commonscheme.KcpScheme).Build()
+	kcp := &stubKcpCluster{clnt: clnt}
+
+	l := New(NewActiveSkrCollection(), kcp, registry.New(commonscheme.SkrScheme), logr.Discard()).(*skrLooper)
+
+	first := l.newRunner("kyma-1").(*skrRunner)
+	second := l.newRunner("kyma-2").(*skrRunner)
+	require.NotNil(t, l.gate)
+	assert.Same(t, l.gate, first.gate)
+	assert.Same(t, l.gate, second.gate)
 }

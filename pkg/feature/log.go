@@ -12,7 +12,7 @@ func DecorateLogger(ctx context.Context, logger logr.Logger) logr.Logger {
 	if ffCtx == nil {
 		return logger
 	}
-	return attributesToLogger(ffCtx.GetCustom(), logger)
+	return attributesToLogger(ffCtx.attributes(), logger)
 }
 
 var loggerKeys = []types.Key{

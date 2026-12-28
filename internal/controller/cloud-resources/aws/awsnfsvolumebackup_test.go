@@ -8,6 +8,7 @@ import (
 	"github.com/kyma-project/cloud-manager/pkg/kcp/nfsinstance"
 	skrawsnfsvol "github.com/kyma-project/cloud-manager/pkg/skr/awsnfsvolume"
 	awsnfsvolumebackupclient "github.com/kyma-project/cloud-manager/pkg/skr/awsnfsvolumebackup/client"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	. "github.com/onsi/ginkgo/v2"
@@ -17,6 +18,10 @@ import (
 )
 
 var _ = Describe("Feature: SKR AwsNfsVolumeBackup", func() {
+
+	BeforeEach(func() {
+		testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.AwsNfsVolumeBackup{})
+	})
 
 	const (
 		awsAccountId = "485392126"

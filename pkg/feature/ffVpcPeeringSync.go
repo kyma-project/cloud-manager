@@ -1,16 +1,7 @@
 package feature
 
-import (
-	"context"
-)
+import cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 
 const vpcPeeringSyncFlagName = "vpcPeeringSync"
 
-var VpcPeeringSync = &vpcPeeringSync{}
-
-type vpcPeeringSync struct{}
-
-func (f *vpcPeeringSync) Value(ctx context.Context) bool {
-	v := provider.BoolVariation(ctx, vpcPeeringSyncFlagName, false)
-	return v
-}
+var VpcPeeringSync = newGate(vpcPeeringSyncFlagName, cloudcontrolv1beta1.ProviderAws, cloudcontrolv1beta1.ProviderAzure)

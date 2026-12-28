@@ -3,26 +3,27 @@ package feature
 import (
 	"context"
 
-	"github.com/kyma-project/cloud-manager/pkg/composed"
+	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	"github.com/kyma-project/cloud-manager/pkg/feature/types"
 )
 
-var FFNukeBackupsAzure = &nukeBackupsAzure{}
-
 const nukeBackupsAzureFlagName = "nukeBackupsAzure"
 
-type nukeBackupsAzure struct{}
-
-func (k *nukeBackupsAzure) Value(ctx context.Context) bool {
-
-	ffCtx := ContextBuilderFromCtx(ctx).Provider("azure").Feature(types.FeatureNfsBackup).Build(ctx)
-	enabled := !ApiDisabled.Value(ffCtx) || provider.BoolVariation(ctx, nukeBackupsAzureFlagName, false)
-
-	return enabled
+// FFNukeBackupsAzure is on where nfsBackup is on for azure, or where its own key is.
+// Listing its own key in the disabled features turns it off; listing nfsBackup turns off only that arm.
+var FFNukeBackupsAzure = &behaviorGate{
+	key:      nukeBackupsAzureFlagName,
+	evaluate: nukeBackupsAzureValue,
+	actsOn:   []cloudcontrolv1beta1.ProviderType{cloudcontrolv1beta1.ProviderAzure},
 }
 
-func (k *nukeBackupsAzure) Predicate() composed.Predicate {
-	return func(ctx context.Context, _ composed.State) bool {
-		return k.Value(ctx)
+func nukeBackupsAzureValue(e *engine, ctx context.Context) bool {
+	azureCtx := withProvider(ctx, string(cloudcontrolv1beta1.ProviderAzure))
+	if e.value(azureCtx, nukeBackupsAzureFlagName) {
+		return true
 	}
+	if e.isDisabled(nukeBackupsAzureFlagName) {
+		return false
+	}
+	return e.value(azureCtx, types.FeatureNfsBackup)
 }

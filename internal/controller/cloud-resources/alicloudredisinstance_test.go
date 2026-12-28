@@ -6,6 +6,7 @@ import (
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
 	skriprange "github.com/kyma-project/cloud-manager/pkg/skr/iprange"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	. "github.com/onsi/ginkgo/v2"
@@ -17,6 +18,10 @@ import (
 )
 
 var _ = Describe("Feature: SKR AlicloudRedisInstance", func() {
+
+	BeforeEach(func() {
+		testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.AlicloudRedisInstance{})
+	})
 
 	It("Scenario: SKR AlicloudRedisInstance is created and deleted", func() {
 

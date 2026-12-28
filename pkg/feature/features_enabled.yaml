@@ -1,0 +1,6 @@
+nfs: [aws, gcp]
+redis: [aws, azure, gcp]
+peering: [aws, azure, gcp]
+exposeData: [aws, azure, gcp, openstack]
+nukeBackupsAws: [aws]
+nukeBackupsGcp: [gcp]

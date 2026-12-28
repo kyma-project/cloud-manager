@@ -1,22 +1,7 @@
 package feature
 
-import (
-	"context"
-	"github.com/kyma-project/cloud-manager/pkg/composed"
-)
+import cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 
 const nukeBackupsGcpFlagName = "nukeBackupsGcp"
 
-var FFNukeBackupsGcp = &nukeBackupsGcpInfo{}
-
-type nukeBackupsGcpInfo struct{}
-
-func (k *nukeBackupsGcpInfo) Value(ctx context.Context) bool {
-	return provider.BoolVariation(ctx, nukeBackupsGcpFlagName, false)
-}
-
-func (k *nukeBackupsGcpInfo) Predicate() composed.Predicate {
-	return func(ctx context.Context, _ composed.State) bool {
-		return k.Value(ctx)
-	}
-}
+var FFNukeBackupsGcp = newProviderGate(nukeBackupsGcpFlagName, cloudcontrolv1beta1.ProviderGCP)

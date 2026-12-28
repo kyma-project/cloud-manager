@@ -136,6 +136,8 @@ func (r *scopeReconciler) newAction() composed.Action {
 				networkReferenceKymaWaitReady,
 				apiEnable,
 
+				featureContextLoadFromScope,
+
 				// collect exposed data from cloud providers
 				composed.If(
 					isExposedDataReadNeeded,
@@ -235,10 +237,10 @@ func isScopeCreateOrUpdateNeeded(ctx context.Context, st composed.State) bool {
 }
 
 func isExposedDataReadNeeded(ctx context.Context, st composed.State) bool {
-	if !feature.ExposeData.Value(ctx) {
+	if !composed.IsObjLoaded(ctx, st) {
 		return false
 	}
-	if !composed.IsObjLoaded(ctx, st) {
+	if !feature.ExposeData.Value(ctx) {
 		return false
 	}
 

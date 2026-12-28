@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"github.com/go-logr/logr"
-	"github.com/kyma-project/cloud-manager/pkg/common"
 	"github.com/kyma-project/cloud-manager/pkg/feature"
 	"io"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -59,6 +58,8 @@ func (c *clusterImpl) GetClient() client.Client {
 	return c.client
 }
 
+const installerSettleDelay = 2 * time.Second
+
 type Installer interface {
 	Handle(ctx context.Context, provider string, skrCluster Cluster) error
 }
@@ -69,6 +70,8 @@ type installer struct {
 	skrStatus        *SkrStatus
 	skrProvidersPath string
 	logger           logr.Logger
+	gate             FeatureGate
+	settleDelay      time.Duration
 }
 
 func (i *installer) Handle(ctx context.Context, provider string, skrCluster Cluster) error {
@@ -105,7 +108,7 @@ func (i *installer) Handle(ctx context.Context, provider string, skrCluster Clus
 	}
 
 	if docCount > 0 {
-		time.Sleep(2 * time.Second)
+		time.Sleep(i.settleDelay)
 	}
 
 	return nil
@@ -147,12 +150,13 @@ func (i *installer) applyFile(ctx context.Context, skrCluster Cluster, fn string
 			desired = &unstructured.Unstructured{Object: unstructuredData}
 		}
 
+		binding := BindingForObject(BindingKindInstallerManifest, desired, skrCluster.GetScheme())
 		objCtx := feature.ContextBuilderFromCtx(ctx).
 			KindsFromObject(desired, skrCluster.GetScheme()).
-			FeatureFromObject(desired, skrCluster.GetScheme()).
+			Feature(binding.Feature).
 			Build(ctx)
 
-		handle := i.skrStatus.Handle(objCtx, "InstallerManifest")
+		handle := i.skrStatus.Handle(objCtx, string(binding.Kind))
 		handle.WithObj(desired)
 		handle.WithFilename(filepath.Base(fn))
 
@@ -163,9 +167,8 @@ func (i *installer) applyFile(ctx context.Context, skrCluster Cluster, fn string
 				"manifestFile", filepath.Base(fn),
 			)
 
-		if !common.ObjSupportsProvider(desired, skrCluster.GetScheme(), provider) {
+		if !feature.SupportsProvider(binding.Providers, provider) {
 			handle.NotSupportedByProvider()
-			//logger.Info("Object Kind does not support this provider")
 			continue
 		}
 
@@ -199,12 +202,11 @@ func (i *installer) applyFile(ctx context.Context, skrCluster Cluster, fn string
 			err = skrCluster.GetClient().Update(ctx, existing)
 		} else {
 			err = nil // clear the not found error, so we only return Create error if any, and not this not found
-			if feature.ApiDisabled.Value(objCtx) {
-				handle.ApiDisabled()
-				//logger.Info(fmt.Sprintf("Skipping installation of disabled API of %s/%s/%s", desired.GetAPIVersion(), desired.GetKind(), desired.GetName()))
-			} else {
+			// a notSupportedByProvider here cannot happen after the pre-check and counts as disabled
+			outcome, _ := i.gate.Decide(objCtx, binding, provider)
+			handle.RecordFeatureDecision(outcome == FeatureGateEnabled)
+			if outcome == FeatureGateEnabled {
 				handle.Creating()
-				//logger.Info(fmt.Sprintf("Creating %s/%s/%s", desired.GetAPIVersion(), desired.GetKind(), desired.GetName()))
 				err = skrCluster.GetClient().Create(ctx, desired)
 			}
 		}

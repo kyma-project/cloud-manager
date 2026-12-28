@@ -11,6 +11,17 @@ One active looper (leader-elected; a single replica reconciles) repeatedly "conn
 SKR: builds a per-SKR manager, verifies CRDs, and runs the SKR reconcilers for a bounded window. A
 "connect" is one full pass of `handleOneSkr`.
 
+## Feature gate
+
+Each connect asks the `FeatureGate` about every controller, indexer and manifest object before it starts
+it. A `FeatureBinding` carries the item's feature and providers; the gate returns `FeatureGateEnabled`,
+`FeatureGateDisabled` or `FeatureGateNotSupportedByProvider`, and the connect records them in SkrStatus
+as `FeatureEnabled: true`, `FeatureEnabled: false` and `NotSupportedByProvider`. A wrongly declared item
+is disabled and logged once as `featureGateDefect`. The gate reads the feature engine, which is loaded
+once at startup, so it changes no queue or fairness behavior. Details:
+[`pkg/skr/runtime/looper/README.md`](../../pkg/skr/runtime/looper/README.md) and
+[Adding a feature](./adding-a-feature.md).
+
 ## Two sleeves, and why
 
 There are **two independent worker pools ("sleeves")** draining **two separate queues**:

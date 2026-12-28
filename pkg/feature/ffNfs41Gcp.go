@@ -1,15 +1,7 @@
 package feature
 
-import (
-	"context"
-)
+import cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 
 const Nfs41GcpFlagName = "nfs41Gcp"
 
-var Nfs41Gcp = &nfs41GcpInfo{}
-
-type nfs41GcpInfo struct{}
-
-func (k *nfs41GcpInfo) Value(ctx context.Context) bool {
-	return provider.BoolVariation(ctx, Nfs41GcpFlagName, false)
-}
+var Nfs41Gcp = newGate(Nfs41GcpFlagName, cloudcontrolv1beta1.ProviderGCP)

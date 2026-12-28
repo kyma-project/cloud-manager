@@ -2,8 +2,9 @@ package registry
 
 import (
 	"errors"
+	"slices"
+
 	"github.com/go-logr/logr"
-	"github.com/kyma-project/cloud-manager/pkg/skr/runtime/reconcile"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -13,6 +14,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	ctrlreconcile "sigs.k8s.io/controller-runtime/pkg/reconcile"
 	"sigs.k8s.io/controller-runtime/pkg/source"
+
+	"github.com/kyma-project/cloud-manager/pkg/feature/types"
+	"github.com/kyma-project/cloud-manager/pkg/skr/runtime/reconcile"
 )
 
 var _ Builder = &skrBuilder{}
@@ -21,6 +25,11 @@ type Builder interface {
 	WithFactory(f reconcile.ReconcilerFactory) Builder
 
 	GetForObj() client.Object
+
+	// WithFeature declares the feature and its providers for a controller whose object does not resolve to one.
+	WithFeature(name types.FeatureName, providers ...string) Builder
+	// DeclaredFeature returns the declared feature name and a copy of its providers.
+	DeclaredFeature() (types.FeatureName, []string)
 
 	For(object client.Object, opts ...builder.ForOption) Builder
 	Owns(object client.Object, opts ...builder.OwnsOption) Builder
@@ -45,6 +54,8 @@ type skrBuilder struct {
 	items        []applyBuildItem
 	forCallCount int
 	forObj       client.Object
+	feature      types.FeatureName
+	providers    []string
 }
 
 func (b *skrBuilder) add(i applyBuildItem) Builder {
@@ -59,6 +70,16 @@ func (b *skrBuilder) WithFactory(f reconcile.ReconcilerFactory) Builder {
 
 func (b *skrBuilder) GetForObj() client.Object {
 	return b.forObj
+}
+
+func (b *skrBuilder) WithFeature(name types.FeatureName, providers ...string) Builder {
+	b.feature = name
+	b.providers = slices.Clone(providers)
+	return b
+}
+
+func (b *skrBuilder) DeclaredFeature() (types.FeatureName, []string) {
+	return b.feature, slices.Clone(b.providers)
 }
 
 func (b *skrBuilder) For(object client.Object, opts ...builder.ForOption) Builder {

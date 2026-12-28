@@ -1,0 +1,4 @@
+api:
+  - title: t
+    key: waf
+    region: eu-1

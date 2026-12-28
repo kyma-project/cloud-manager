@@ -19,16 +19,17 @@ package cloudresources
 import (
 	"context"
 
-	azureclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/azure/client"
+	corev1 "k8s.io/api/core/v1"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
+	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
+	featuretypes "github.com/kyma-project/cloud-manager/pkg/feature/types"
+	azureclient "github.com/kyma-project/cloud-manager/pkg/kcp/provider/azure/client"
 	"github.com/kyma-project/cloud-manager/pkg/skr/azurerwxpv"
 	"github.com/kyma-project/cloud-manager/pkg/skr/azurerwxpv/client"
 	skrruntime "github.com/kyma-project/cloud-manager/pkg/skr/runtime"
 	skrreconciler "github.com/kyma-project/cloud-manager/pkg/skr/runtime/reconcile"
-	corev1 "k8s.io/api/core/v1"
-	"sigs.k8s.io/controller-runtime/pkg/reconcile"
-
-	ctrl "sigs.k8s.io/controller-runtime"
 )
 
 type AzureRwxPvReconcilerFactory struct {
@@ -68,6 +69,7 @@ func SetupAzureRwxPvReconciler(reg skrruntime.SkrRegistry, clientProvider azurec
 		WithFactory(&AzureRwxPvReconcilerFactory{
 			clientProvider: clientProvider,
 		}).
+		WithFeature(featuretypes.FeatureAzureRwxPv, string(cloudcontrolv1beta1.ProviderAzure)).
 		For(&corev1.PersistentVolume{}).
 		Complete()
 }

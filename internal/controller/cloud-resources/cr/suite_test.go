@@ -80,6 +80,7 @@ var _ = BeforeSuite(func() {
 		NotTo(HaveOccurred())
 
 	// Start controllers
+	testinfra.ExpectRegistryFeatures(infra.Registry(), infra.SKR().Scheme())
 	infra.StartSkrControllers(context.Background())
 
 	testinfra.WarmupList(infra.Ctx(), cloudresourcesv1beta1.GroupVersion.Group, []string{"CloudResources"}, infra.SKR().Client(), infra.SKR().Scheme())

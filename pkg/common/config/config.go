@@ -4,6 +4,7 @@ import (
 	"github.com/kyma-project/cloud-manager/pkg/common/abstractions"
 	"github.com/kyma-project/cloud-manager/pkg/common/cloudmanager"
 	"github.com/kyma-project/cloud-manager/pkg/config"
+	"github.com/kyma-project/cloud-manager/pkg/feature/types"
 	alicloudconfig "github.com/kyma-project/cloud-manager/pkg/kcp/provider/alicloud/config"
 	awsconfig "github.com/kyma-project/cloud-manager/pkg/kcp/provider/aws/config"
 	azureconfig "github.com/kyma-project/cloud-manager/pkg/kcp/provider/azure/config"
@@ -18,9 +19,9 @@ import (
 
 func CreateNewConfigAndLoad() config.Config {
 	env := abstractions.NewOSEnvironment()
-	configDir := env.Get("CONFIG_DIR")
+	configDir := env.Get(types.EnvConfigDir)
 	if len(configDir) < 1 {
-		configDir = "./config/config"
+		configDir = types.DefaultConfigDir
 	}
 	cfg := config.NewConfig(env)
 	cfg.BaseDir(configDir)

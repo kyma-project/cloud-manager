@@ -19,6 +19,7 @@ import (
 
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 	"github.com/kyma-project/cloud-manager/pkg/util"
 	. "github.com/onsi/ginkgo/v2"
@@ -967,6 +968,8 @@ var _ = Describe("Feature: SKR IpRange", func() {
 	})
 
 	It("Scenario: SKR IpRange can not be deleted if used by AwsRedisCluster", func() {
+		testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.AwsRedisCluster{})
+
 		const (
 			skrIpRangeName = "a652e689-5214-441a-906f-7e01a8761197"
 			awsRedisName   = "5219f064-d52e-4d8a-83c2-c3056f8a0b17"

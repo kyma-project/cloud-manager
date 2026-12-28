@@ -24,6 +24,7 @@ import (
 	cloudresourcesv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-resources/v1beta1"
 	kcpscope "github.com/kyma-project/cloud-manager/pkg/kcp/scope"
 	scopeprovider "github.com/kyma-project/cloud-manager/pkg/skr/common/scope/provider"
+	"github.com/kyma-project/cloud-manager/pkg/testinfra"
 	. "github.com/kyma-project/cloud-manager/pkg/testinfra/dsl"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -34,6 +35,10 @@ import (
 )
 
 var _ = Describe("Feature: SKR Certificate", func() {
+
+	BeforeEach(func() {
+		testinfra.SkipIfFeatureDisabled(&cloudresourcesv1beta1.Certificate{})
+	})
 
 	It("Scenario: SKR Certificate with chain-in-tls.crt is imported and deleted", func() {
 
