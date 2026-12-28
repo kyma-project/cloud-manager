@@ -16,7 +16,7 @@ import (
 func newFeatureContextTestState(scope *cloudcontrolv1beta1.Scope) *State {
 	cluster := composed.NewStateCluster(nil, nil, nil, runtime.NewScheme())
 	base := composed.NewStateFactory(cluster).NewState(types.NamespacedName{Name: "kyma"}, scope)
-	return newState(base, nil, nil, nil, nil)
+	return newState(base, nil, nil, nil)
 }
 
 func newLoadedScope(provider cloudcontrolv1beta1.ProviderType, brokerPlan string) *cloudcontrolv1beta1.Scope {
