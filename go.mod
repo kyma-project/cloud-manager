@@ -12,7 +12,7 @@ require (
 	cloud.google.com/go/redis v1.30.0
 	cloud.google.com/go/resourcemanager v1.19.0
 	cloud.google.com/go/securitycentermanagement v1.9.0
-	github.com/3th1nk/cidr v0.3.0
+	github.com/3th1nk/cidr v0.4.0
 	github.com/Azure/azure-sdk-for-go/sdk/azcore v1.24.1
 	github.com/Azure/azure-sdk-for-go/sdk/azidentity v1.15.0
 	github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/dnsresolver/armdnsresolver v1.3.0
