@@ -1,6 +1,6 @@
 ---
 name: creating-reconcilers
-description: Use when creating or modifying reconcilers in Cloud Manager — adding a new KCP resource (cloud-control API), a new SKR resource (cloud-resources API), or adding a new provider (AWS, GCP, Azure, OpenStack) to an existing resource. Also use when implementing action pipelines, StateFactory, or ComposeActionsNoName patterns.
+description: Use when creating or modifying reconcilers in Cloud Manager — adding a new KCP resource (cloud-control API), a new SKR resource (cloud-resources API), or adding a new provider (AWS, GCP, Azure, OpenStack, Alicloud) to an existing resource. Also use when implementing action pipelines, StateFactory, or ComposeActionsNoName patterns.
 role: worker
 user-invocable: true
 ---
@@ -19,7 +19,7 @@ flowchart TD
     A{"KCP or SKR API?"}
     A -->|"cloud-control (KCP)"| B{"Multiple cloud providers?"}
     A -->|"cloud-resources (SKR)"| C{"Creates a backing KCP resource?"}
-    B -->|"yes — AWS+GCP+Azure+OpenStack"| D["KCP Multi-Provider"]
+    B -->|"yes — AWS+GCP+Azure+OpenStack+Alicloud"| D["KCP Multi-Provider"]
     B -->|"no — one provider only"| E["KCP Single-Provider"]
     C -->|"yes"| F["SKR"]
     C -->|"no — schedules, backups"| G["SKR-Only"]
@@ -27,12 +27,12 @@ flowchart TD
 
 | Scenario | Type | Reference |
 |---|---|---|
-| KCP resource reconciled across multiple providers (AWS/GCP/Azure/OpenStack) | KCP Multi-Provider | `references/kcp-multi-provider.md` |
+| KCP resource reconciled across multiple providers (AWS/GCP/Azure/OpenStack/Alicloud) | KCP Multi-Provider | `references/kcp-multi-provider.md` |
 | KCP resource for one specific provider only (e.g. GcpSubnet) | KCP Single-Provider | `references/kcp-single-provider.md` |
 | SKR resource that creates and manages a corresponding KCP resource | SKR | `references/skr-reconciler.md` |
 | SKR resource with no backing KCP resource (schedules, backups) | SKR-Only | `references/skr-only-pattern.md` |
 
-> **Modifying existing legacy code** — If the shared `pkg/kcp/{resource}/reconciler.go` holds a `focalStateFactory focal.StateFactory` (not `kcpCommonStateFactory kcpcommonaction.StateFactory`), you are editing a legacy resource (`NfsInstance`, `RedisInstance`, `IpRange`). **Go with the flow**: read the existing implementation and continue its pattern exactly. Do not introduce `kcpcommonaction.State` structures unless explicitly asked to migrate. There is no separate legacy reference — the codebase is the reference.
+> **Modifying existing legacy code** — If the shared `pkg/kcp/{resource}/reconciler.go` holds a `focalStateFactory focal.StateFactory` (not `kcpCommonStateFactory kcpcommonaction.StateFactory`), you are editing a legacy resource (`NfsInstance`, `RedisInstance`, `RedisCluster`, `IpRange`, `Network`, `VpcPeering`). **Go with the flow**: read the existing implementation and continue its pattern exactly. Do not introduce `kcpcommonaction.State` structures unless explicitly asked to migrate. There is no separate legacy reference — the codebase is the reference.
 >
 > Note: `focal.State` also appears in the current single-provider pattern (`kcp-single-provider.md`), but only inside `pkg/kcp/provider/{provider}/{resource}/` — not in a shared `pkg/kcp/{resource}/` layer. That is NOT legacy.
 
@@ -47,7 +47,7 @@ flowchart TD
 
 ### KCP (cloud-control) — Control Plane
 
-Runs in Kyma Control Plane. Reconciles cloud provider resources (VPC, NFS, Redis, etc.). Branches by provider (AWS, GCP, Azure, OpenStack) using a Switch predicate. Provider-specific StateFactory initializes cloud clients.
+Runs in Kyma Control Plane. Reconciles cloud provider resources (VPC, NFS, Redis, etc.). Branches by provider (AWS, GCP, Azure, OpenStack, Alicloud) using a Switch predicate. Provider-specific StateFactory initializes cloud clients.
 
 ### SKR (cloud-resources) — Data Plane
 
@@ -112,7 +112,7 @@ ALWAYS follow these rules. Deeper guidance on action signatures, file naming, er
 6. **Don't generate speculative actions** — use comment placeholders unless explicitly specified
 7. **Sequential only** — actions execute one at a time. NEVER compose actions to run in parallel.
 8. **Finalizer law** — every resource requiring deletion cleanup MUST have a finalizer. Add it on the create path. Remove it ONLY after deletion is fully confirmed (see pitfall #8).
-9. **Injectable clock** — if a reconciler performs any time-based logic (scheduling, expiry, rate limiting), the StateFactory MUST accept `clock.Clock`. Use `clock.RealClock{}` in production and `clock.NewFakeClock()` in tests (see pitfall #11).
+9. **Injectable clock** — if a reconciler performs any time-based logic (scheduling, expiry, rate limiting), the StateFactory MUST accept `clock.Clock`. Use `clock.RealClock{}` in production and `clocktesting.NewFakeClock(time.Now())` (`k8s.io/utils/clock/testing`) in tests (see pitfall #11).
 
 ### Common Rationalizations — STOP
 
@@ -136,7 +136,7 @@ See `references/action-pitfalls.md`. Most frequent:
 ## References
 
 **Read exactly ONE** (from the decision table above):
-- `references/kcp-multi-provider.md` — KCP multi-provider pattern (AWS/GCP/Azure/OpenStack)
+- `references/kcp-multi-provider.md` — KCP multi-provider pattern (AWS/GCP/Azure/OpenStack/Alicloud)
 - `references/kcp-single-provider.md` — KCP single-provider pattern (GcpSubnet)
 - `references/skr-reconciler.md` — SKR pattern (with backing KCP resource)
 - `references/skr-only-pattern.md` — SKR-Only pattern (no KCP resource)

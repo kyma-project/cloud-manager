@@ -86,7 +86,7 @@ if err != nil {
 
 // GOOD: set condition before returning
 if err != nil {
-    composed.SetStatusCondition(&obj.Status.Conditions, metav1.Condition{
+    meta.SetStatusCondition(&obj.Status.Conditions, metav1.Condition{
         Type:   cloudcontrolv1beta1.ConditionTypeError,
         Status: metav1.ConditionTrue,
         Reason: "CreateFailed",

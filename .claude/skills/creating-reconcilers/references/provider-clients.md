@@ -72,11 +72,12 @@ type client struct {
 
 | Facade | Operations |
 |--------|-----------|
+| `AcmClient` | ACM certificates |
+| `CloudWatchLogsClient` | CloudWatch Logs |
 | `Ec2Client` | VPCs, subnets, security groups |
-| `ElastiCacheClient` | ElastiCache |
 | `EfsClient` | EFS file systems |
-| `Route53Client` | DNS |
-| `StsClient` | Security Token Service |
+| `ElastiCacheClient` | ElastiCache |
+| `Wafv2Client` | WAFv2 |
 
 ---
 
@@ -128,9 +129,9 @@ type client struct {
 | Facade | Operations |
 |--------|-----------|
 | `NetworkClient` | Virtual networks |
-| `SubnetClient` | Subnets |
-| `PrivateEndpointClient` | Private endpoints |
-| `RedisCacheClient` | Redis cache |
+| `SubnetsClient` | Subnets |
+| `PrivateEndPointsClient` | Private endpoints |
+| `RedisClient` | Redis cache |
 
 ---
 
@@ -243,17 +244,17 @@ func (f *stateFactory) NewState(ctx context.Context, baseState types.State) (con
 ```go
 // AWS
 baseState.Subscription().Status.SubscriptionInfo.Aws.Account
-baseState.Subscription().Status.SubscriptionInfo.Aws.Region
 
 // Azure
 baseState.Subscription().Status.SubscriptionInfo.Azure.TenantId
 baseState.Subscription().Status.SubscriptionInfo.Azure.SubscriptionId
 
 // GCP
-baseState.Subscription().Status.SubscriptionInfo.Gcp.ProjectId
+baseState.Subscription().Status.SubscriptionInfo.Gcp.Project
 
 // SAP/OpenStack
-baseState.Subscription().Status.SubscriptionInfo.Sap.OpenStackProjectId
+baseState.Subscription().Status.SubscriptionInfo.OpenStack.DomainName
+baseState.Subscription().Status.SubscriptionInfo.OpenStack.TenantName
 ```
 
 ---

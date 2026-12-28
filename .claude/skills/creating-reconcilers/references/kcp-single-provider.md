@@ -199,9 +199,9 @@ Contrast with multi-provider: no `kcpcommonaction.NewStateFactory()`, no `aws/az
 |--------|----------------|----------------|
 | State base | `focal.State` direct embed | `kcpcommonaction.State` via `types.State` interface |
 | `types/` subpackage | NONE | Required (breaks circular import) |
-| Provider Switch | NONE | `composed.Switch` with 4 predicates |
+| Provider Switch | NONE | `composed.Switch`, one predicate per provider |
 | Loader | `focal.New()` | `kcpcommonaction.New()` |
-| Controller args | 1 stateFactory + client providers | 4 stateFactories (aws/azure/gcp/sap) |
+| Controller args | 1 stateFactory + client providers | one stateFactory per provider (aws/azure/gcp/sap/alicloud) |
 | Package location | `pkg/kcp/provider/gcp/{resource}/` only | `pkg/kcp/{resource}/` + per-provider packages |
 
 ## Example Files in Codebase

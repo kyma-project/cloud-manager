@@ -16,7 +16,7 @@ Canonical example: `pkg/skr/gcpnfsvolumebackup/v2/` (NFS backup) and `pkg/skr/gc
 **Shared package** (`pkg/skr/backupschedule/`):
 - `ScheduleState` interface — minimal contract for common actions
 - `ScheduleCalculator` — cron/time logic with injected `clock.Clock`
-- Reusable composed actions — operate on `ScheduleState`, no provider awareness
+- Reusable composed actions (`CheckCompleted`, `CheckSuspension`, `ValidateSchedule`, `ValidateTimes`, `CalculateOnetimeSchedule`, `CalculateRecurringSchedule`, `EvaluateNextRun`) — operate on `ScheduleState`, no provider awareness
 
 **Provider package** (`pkg/skr/gcpnfsbackupschedule/`):
 - `State` struct implementing `ScheduleState` with concrete GCP types
@@ -41,9 +41,9 @@ type State struct {
     deleteRunDone  bool
 
     // Provider-specific — concrete types, no interfaces
-    Scope     *cloudcontrolv1beta1.Scope
-    SourceRef *cloudresourcesv1beta1.GcpNfsVolume
-    Backups   []*cloudresourcesv1beta1.GcpNfsVolumeBackup
+    Scope   *cloudcontrolv1beta1.Scope
+    Source  *cloudresourcesv1beta1.GcpNfsVolume
+    Backups []*cloudresourcesv1beta1.GcpNfsVolumeBackup
 }
 
 // Implement backupschedule.ScheduleState interface
@@ -59,7 +59,6 @@ func (s *State) SetCronExpression(e *cronexpr.Expression) { ... }
 func (r *Reconciler) newAction() composed.Action {
     return composed.ComposeActionsNoName(
         feature.LoadFeatureContextFromObj(&cloudresourcesv1beta1.GcpNfsBackupSchedule{}),
-        composed.If(feature.ApiDisabledPredicate, composed.StopAndForgetAction),
         composed.LoadObj,
         actions.AddCommonFinalizer(),
         composed.If(
@@ -69,7 +68,9 @@ func (r *Reconciler) newAction() composed.Action {
                 backupschedule.CheckCompleted,
                 backupschedule.CheckSuspension,
                 backupschedule.ValidateSchedule,
-                backupschedule.CalculateNextRun,
+                backupschedule.ValidateTimes,
+                backupschedule.CalculateOnetimeSchedule,
+                backupschedule.CalculateRecurringSchedule,
                 backupschedule.EvaluateNextRun,
                 // Provider-specific actions
                 loadScope,
@@ -77,7 +78,7 @@ func (r *Reconciler) newAction() composed.Action {
                 loadBackups,
                 createBackup,
                 deleteBackups,
-                updateStatus,
+                setStatusToActive,
             ),
         ),
         composed.If(
@@ -93,24 +94,6 @@ func (r *Reconciler) newAction() composed.Action {
 }
 ```
 
-## v1/v2 Feature Flag Factory Pattern
-
-The controller factory checks a feature flag to select the reconciler version:
-
-```go
-func (f *GcpNfsBackupScheduleReconcilerFactory) New(args ReconcilerArguments) reconcile.Reconciler {
-    if feature.BackupScheduleV2.Value(context.Background()) {
-        reconciler := gcpnfsbackupschedule.NewReconciler(
-            args.KymaRef, args.KcpCluster, args.SkrCluster, f.env, f.clk,
-        )
-        return &GcpNfsBackupScheduleReconciler{reconciler: &reconciler}
-    }
-    // v1 fallback
-    reconciler := backupschedulev1.NewReconciler(...)
-    return &GcpNfsBackupScheduleReconciler{reconciler: &reconciler}
-}
-```
-
 ## Clock Injection
 
 ```go
@@ -118,15 +101,14 @@ func (f *GcpNfsBackupScheduleReconcilerFactory) New(args ReconcilerArguments) re
 func NewReconciler(kymaRef klog.ObjectRef, ..., clk clock.Clock) Reconciler { ... }
 
 // Production: clock.RealClock{} passed by controller setup
-// Tests: clock.NewFakeClock(time.Now()) — advance with fakeClock.Step(duration)
+// Tests: clocktesting.NewFakeClock(time.Now()) (k8s.io/utils/clock/testing) — advance with fakeClock.Step(duration)
 ```
 
 ```go
 // In suite_test.go
-var testFakeClock *clock.FakeClock
+var testFakeClock = clocktesting.NewFakeClock(time.Now())
 
 // In BeforeSuite
-testFakeClock = clock.NewFakeClock(time.Now())
 Expect(SetupReconciler(infra.Registry(), env, testFakeClock)).NotTo(HaveOccurred())
 
 // In test — advance time past scheduled run
@@ -138,7 +120,7 @@ testFakeClock.Step(2 * time.Minute)
 | Component | File |
 |-----------|------|
 | Shared state interface | `pkg/skr/backupschedule/schedule_state.go` |
-| Shared actions | `pkg/skr/backupschedule/backupschedule.go` |
+| Shared `BackupSchedule` interface | `pkg/skr/backupschedule/backupschedule.go` |
+| Shared actions | `pkg/skr/backupschedule/checkCompleted.go`, `evaluateNextRun.go`, ... |
 | Provider state | `pkg/skr/gcpnfsbackupschedule/state.go` |
 | Provider reconciler | `pkg/skr/gcpnfsbackupschedule/reconciler.go` |
-| v1/v2 controller factory | `internal/controller/cloud-resources/gcpnfsvolumebackup_controller.go` |
