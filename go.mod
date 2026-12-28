@@ -3,15 +3,15 @@ module github.com/kyma-project/cloud-manager
 go 1.27.4
 
 require (
-	cloud.google.com/go/auth v0.24.6
+	cloud.google.com/go/auth v0.24.8
 	cloud.google.com/go/auth/oauth2adapt v0.3.1
-	cloud.google.com/go/compute v1.76.0
-	cloud.google.com/go/filestore v1.18.1
-	cloud.google.com/go/longrunning v1.5.0
-	cloud.google.com/go/networkconnectivity v1.31.0
-	cloud.google.com/go/redis v1.29.0
-	cloud.google.com/go/resourcemanager v1.18.1
-	cloud.google.com/go/securitycentermanagement v1.8.1
+	cloud.google.com/go/compute v1.77.0
+	cloud.google.com/go/filestore v1.19.0
+	cloud.google.com/go/longrunning v1.6.0
+	cloud.google.com/go/networkconnectivity v1.32.0
+	cloud.google.com/go/redis v1.30.0
+	cloud.google.com/go/resourcemanager v1.19.0
+	cloud.google.com/go/securitycentermanagement v1.9.0
 	github.com/3th1nk/cidr v0.3.0
 	github.com/Azure/azure-sdk-for-go/sdk/azcore v1.24.1
 	github.com/Azure/azure-sdk-for-go/sdk/azidentity v1.15.0
@@ -26,40 +26,40 @@ require (
 	github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resources/armresources v1.2.0
 	github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/security/armsecurity v0.15.0
 	github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/storage/armstorage v1.8.1
-	github.com/alibabacloud-go/darabonba-openapi/v2 v2.2.6
+	github.com/alibabacloud-go/darabonba-openapi/v2 v2.2.7
 	github.com/alibabacloud-go/nas-20170626/v3 v3.5.2
 	github.com/alibabacloud-go/openapi-util v0.1.1
 	github.com/alibabacloud-go/r-kvstore-20150101/v7 v7.6.0
 	github.com/alibabacloud-go/tea v1.5.4
 	github.com/alibabacloud-go/tea-utils/v2 v2.0.10
 	github.com/alibabacloud-go/vpc-20160428/v6 v6.16.0
-	github.com/aliyun/credentials-go v1.4.6
-	github.com/aws/aws-sdk-go-v2 v1.49.1
-	github.com/aws/aws-sdk-go-v2/config v1.33.30
-	github.com/aws/aws-sdk-go-v2/credentials v1.21.11
-	github.com/aws/aws-sdk-go-v2/service/acm v1.54.1
-	github.com/aws/aws-sdk-go-v2/service/backup v1.73.1
-	github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs v1.93.1
-	github.com/aws/aws-sdk-go-v2/service/ec2 v1.354.0
-	github.com/aws/aws-sdk-go-v2/service/efs v1.54.1
-	github.com/aws/aws-sdk-go-v2/service/elasticache v1.67.1
-	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.52.1
-	github.com/aws/aws-sdk-go-v2/service/sts v1.56.1
-	github.com/aws/aws-sdk-go-v2/service/wafv2 v1.90.0
-	github.com/aws/smithy-go v1.29.0
+	github.com/aliyun/credentials-go v1.4.15
+	github.com/aws/aws-sdk-go-v2 v1.51.2
+	github.com/aws/aws-sdk-go-v2/config v1.34.3
+	github.com/aws/aws-sdk-go-v2/credentials v1.22.3
+	github.com/aws/aws-sdk-go-v2/service/acm v1.56.2
+	github.com/aws/aws-sdk-go-v2/service/backup v1.74.3
+	github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs v1.96.1
+	github.com/aws/aws-sdk-go-v2/service/ec2 v1.358.0
+	github.com/aws/aws-sdk-go-v2/service/efs v1.55.3
+	github.com/aws/aws-sdk-go-v2/service/elasticache v1.68.3
+	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.53.3
+	github.com/aws/aws-sdk-go-v2/service/sts v1.57.3
+	github.com/aws/aws-sdk-go-v2/service/wafv2 v1.91.3
+	github.com/aws/smithy-go v1.32.0
 	github.com/cucumber/godog v0.16.0
 	github.com/cucumber/messages/go/v34 v34.2.1
 	github.com/dop251/goja v0.0.0-20251008123653-cf18d89f3cf6
 	github.com/elliotchance/pie/v2 v2.9.1
 	github.com/fatih/color v1.19.0
 	github.com/fsnotify/fsnotify v1.10.1
-	github.com/gardener/gardener v1.156.0
+	github.com/gardener/gardener v1.156.1
 	github.com/gardener/gardener-extension-provider-alicloud v1.76.0
 	github.com/gardener/gardener-extension-provider-aws v1.76.2
 	github.com/gardener/gardener-extension-provider-azure v1.66.0
 	github.com/gardener/gardener-extension-provider-gcp v1.58.2
 	github.com/gardener/gardener-extension-provider-openstack v1.59.1
-	github.com/gardener/gardener/pkg/apis v1.156.0
+	github.com/gardener/gardener/pkg/apis v1.156.1
 	github.com/go-logr/logr v1.4.4
 	github.com/go-logr/zapr v1.3.0
 	github.com/go-viper/mapstructure/v2 v2.5.0
@@ -75,7 +75,7 @@ require (
 	github.com/kyma-project/runtime-watcher/listener v1.4.4
 	github.com/mitchellh/copystructure v1.2.0
 	github.com/onsi/ginkgo/v2 v2.34.0
-	github.com/onsi/gomega v1.44.0
+	github.com/onsi/gomega v1.46.0
 	github.com/patrickmn/go-cache v2.1.0+incompatible
 	github.com/peterbourgon/mergemap v0.0.1
 	github.com/prometheus/client_golang v1.25.0
@@ -84,14 +84,14 @@ require (
 	github.com/rodaine/table v1.4.1
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
-	github.com/tidwall/gjson v1.20.0
+	github.com/tidwall/gjson v1.21.3
 	github.com/tidwall/sjson v1.2.6
 	go.uber.org/zap v1.28.0
 	golang.org/x/oauth2 v0.38.0
-	google.golang.org/api v0.318.0
+	google.golang.org/api v0.319.0
 	google.golang.org/genproto v0.0.0-20261123191846-1e707ab9fbc2
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb
-	google.golang.org/grpc v1.85.1
+	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
 	k8s.io/api v0.37.4
@@ -116,16 +116,16 @@ require (
 	github.com/alibabacloud-go/debug v1.0.1 // indirect
 	github.com/alibabacloud-go/endpoint-util v1.1.0 // indirect
 	github.com/antlr4-go/antlr/v4 v4.13.1 // indirect
-	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.30 // indirect
-	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.13 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.16 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.16 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.16 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.28 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.16 // indirect
-	github.com/aws/aws-sdk-go-v2/service/signin v1.15.0 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sso v1.40.0 // indirect
-	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.45.0 // indirect
+	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.2 // indirect
+	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.17 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.20 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.20 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.20 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.32 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.20 // indirect
+	github.com/aws/aws-sdk-go-v2/service/signin v1.16.3 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sso v1.41.3 // indirect
+	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.3 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/clbanning/mxj/v2 v2.7.0 // indirect
@@ -188,7 +188,7 @@ require (
 	github.com/prometheus/procfs v0.23.0 // indirect
 	github.com/spf13/pflag v1.1.0 // indirect
 	github.com/tidwall/match v1.2.0 // indirect
-	github.com/tidwall/pretty v1.2.2 // indirect
+	github.com/tidwall/pretty v1.3.1 // indirect
 	github.com/tjfoc/gmsm v1.4.1 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
@@ -206,18 +206,18 @@ require (
 	go.uber.org/multierr v1.11.0 // indirect
 	go.yaml.in/yaml/v2 v2.4.5 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/crypto v0.60.0 // indirect
+	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/exp v0.0.0-20261120182113-8801fbdfac81 // indirect
-	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.64.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/term v0.48.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	golang.org/x/tools v0.53.0 // indirect
 	gomodules.xyz/jsonpatch/v2 v2.5.0 // indirect
-	google.golang.org/genproto/googleapis/api v0.0.0-20261123191846-1e707ab9fbc2 // indirect
+	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb // indirect
 	gopkg.in/evanphx/json-patch.v4 v4.13.0 // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
 	gopkg.in/ini.v1 v1.67.0 // indirect

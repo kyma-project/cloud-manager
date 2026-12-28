@@ -46,7 +46,7 @@ The `Manual Testing` practice should be minimized and automated as much as possi
 
 [`Exploratory Testing`](https://en.wikipedia.org/wiki/Exploratory_testing) is not relevant due to the newness of the component.
 
-The main testing practices include `Automated Testing` combined with [`Experience-Based Testing`](https://testsigma.com/blog/experience-based-testing/), discouraging exhaustive testing approaches as ineffective for the project scope.
+The main testing practices include `Automated Testing` combined with `Experience-Based Testing`, discouraging exhaustive testing approaches as ineffective for the project scope.
 
 The project clearly distinguishes between `Functional Testing` and `Non-Functional Testing` by incorporating all functional testing into the validation phase, which exclusively focuses on functional correctness and completeness. It also includes some lower-level integration and unit test suites, which indirectly contribute to functional correctness. The non-functional tests provide quality measures for specific criteria that can be used to assess the operation of a system, focusing on factors such as performance and reliability.
 

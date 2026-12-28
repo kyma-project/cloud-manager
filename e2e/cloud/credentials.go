@@ -108,24 +108,28 @@ func (h *credentialsHandlerImpl) LoadAllOnce(ctx context.Context) error {
 	}
 
 	var result error
-	if sub := h.config.Subscriptions.GetDefaultForProvider(cloudcontrolv1beta1.ProviderAws); sub != nil {
-		if err := h.LoadSubscriptionCredentials(ctx, sub.Name); err != nil {
-			result = multierror.Append(result, fmt.Errorf("aws: %w", err))
+	for _, provider := range []cloudcontrolv1beta1.ProviderType{
+		cloudcontrolv1beta1.ProviderAws,
+		cloudcontrolv1beta1.ProviderAzure,
+		cloudcontrolv1beta1.ProviderGCP,
+		cloudcontrolv1beta1.ProviderAlicloud,
+	} {
+		mode, err := h.config.GetCloudCredentialsMode(provider)
+		if err != nil {
+			result = multierror.Append(result, fmt.Errorf("%s: %w", provider, err))
+			continue
 		}
-	}
-	if sub := h.config.Subscriptions.GetDefaultForProvider(cloudcontrolv1beta1.ProviderAzure); sub != nil {
-		if err := h.LoadSubscriptionCredentials(ctx, sub.Name); err != nil {
-			result = multierror.Append(result, fmt.Errorf("azure: %w", err))
+		if mode == e2econfig.CloudCredentialsModeEnvironment {
+			// Credentials come from the process environment (e.g. set by the configure-aws-credentials action)
+			// and reach tf through the inherited environment. The Garden binding is not read, since it may be
+			// WorkloadIdentity-backed and unreadable, and nothing is stored so nothing is injected that could
+			// override the inherited values.
+			continue
 		}
-	}
-	if sub := h.config.Subscriptions.GetDefaultForProvider(cloudcontrolv1beta1.ProviderGCP); sub != nil {
-		if err := h.LoadSubscriptionCredentials(ctx, sub.Name); err != nil {
-			result = multierror.Append(result, fmt.Errorf("gcp: %w", err))
-		}
-	}
-	if sub := h.config.Subscriptions.GetDefaultForProvider(cloudcontrolv1beta1.ProviderAlicloud); sub != nil {
-		if err := h.LoadSubscriptionCredentials(ctx, sub.Name); err != nil {
-			result = multierror.Append(result, fmt.Errorf("alicloud: %w", err))
+		if sub := h.config.Subscriptions.GetDefaultForProvider(provider); sub != nil {
+			if err := h.LoadSubscriptionCredentials(ctx, sub.Name); err != nil {
+				result = multierror.Append(result, fmt.Errorf("%s: %w", provider, err))
+			}
 		}
 	}
 	h.isLoaded = true
