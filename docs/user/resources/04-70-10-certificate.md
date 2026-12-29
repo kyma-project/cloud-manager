@@ -68,6 +68,7 @@ spec:
 
 ```bash
 kubectl create secret generic my-app-tls-secret \
+  --namespace my-namespace\
   --from-file=tls.crt=./certificate.crt \
   --from-file=tls.key=./private.key \
   --from-file=ca.crt=./ca-bundle.crt
