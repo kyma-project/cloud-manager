@@ -12,9 +12,9 @@ import (
 	gardenerapisecurity "github.com/gardener/gardener/pkg/apis/security/v1alpha1"
 	"github.com/hashicorp/go-multierror"
 	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
-	"gopkg.in/yaml.v3"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/json"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -64,12 +64,12 @@ func (in *CredentialsWorkloadIdentity) Unmarshal(wi *gardenerapisecurity.Workloa
 		in.Aws = &CredentialsWorkloadIdentityAws{
 			Obj: &gardeneraws.WorkloadIdentityConfig{},
 		}
-		if err := yaml.Unmarshal(wi.Spec.TargetSystem.ProviderConfig.Raw, in.Aws); err != nil {
+		if err := json.Unmarshal(wi.Spec.TargetSystem.ProviderConfig.Raw, in.Aws.Obj); err != nil {
 			return fmt.Errorf("unable to unmarshal AWS provider config: %w", err)
 		}
 		a, err := arn.Parse(in.Aws.Obj.RoleARN)
 		if err != nil {
-			return fmt.Errorf("AWS RoleARN parse error: %w", err)
+			return fmt.Errorf("AWS RoleARN parse error '%s': %w", in.Aws.Obj.RoleARN, err)
 		}
 		in.Aws.Account = a.AccountID
 
@@ -77,7 +77,7 @@ func (in *CredentialsWorkloadIdentity) Unmarshal(wi *gardenerapisecurity.Workloa
 		in.Azure = &CredentialsWorkloadIdentityAzure{
 			Obj: &gardenerazure.WorkloadIdentityConfig{},
 		}
-		if err := yaml.Unmarshal(wi.Spec.TargetSystem.ProviderConfig.Raw, in.Azure); err != nil {
+		if err := json.Unmarshal(wi.Spec.TargetSystem.ProviderConfig.Raw, in.Azure.Obj); err != nil {
 			return fmt.Errorf("unable to unmarshal Azure provider config: %w", err)
 		}
 		in.Azure.SubscriptionID = in.Azure.Obj.SubscriptionID
@@ -87,7 +87,7 @@ func (in *CredentialsWorkloadIdentity) Unmarshal(wi *gardenerapisecurity.Workloa
 		in.Gcp = &CredentialsWorkloadIdentityGcp{
 			Obj: &gardenergcp.WorkloadIdentityConfig{},
 		}
-		if err := yaml.Unmarshal(wi.Spec.TargetSystem.ProviderConfig.Raw, in.Gcp); err != nil {
+		if err := json.Unmarshal(wi.Spec.TargetSystem.ProviderConfig.Raw, in.Gcp.Obj); err != nil {
 			return fmt.Errorf("unable to unmarshal GCP provider config: %w", err)
 		}
 		in.Gcp.Project = in.Gcp.Obj.ProjectID
