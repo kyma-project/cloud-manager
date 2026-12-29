@@ -119,7 +119,7 @@ func (s *vpcStore) AddNatGateway(vpcId string, subnetId string) (*ec2types.NatGa
 	}
 
 	rng := s.addressRange.MustAllocate(32)
-	cdr := cidr.ParseNoError(rng)
+	cdr := cidr.MustParse(rng)
 
 	gw := &ec2types.NatGateway{
 		NatGatewayAddresses: []ec2types.NatGatewayAddress{

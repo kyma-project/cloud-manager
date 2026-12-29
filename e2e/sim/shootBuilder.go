@@ -236,7 +236,11 @@ func (b *ShootBuilder) WithRuntime(rt *infrastructuremanagerv1.Runtime) *ShootBu
 			Zone:       rt.Spec.Shoot.Provider.Workers[0].Zones[0],
 		}
 	case "aws":
-		nodesRange := cidr.ParseNoError(rt.Spec.Shoot.Networking.Nodes)
+		nodesRange, err := cidr.Parse(rt.Spec.Shoot.Networking.Nodes)
+		if err != nil {
+			b.errWithRuntime = append(b.errWithRuntime, fmt.Errorf("failed to parse nodes CIDR %s: %w", rt.Spec.Shoot.Networking.Nodes, err))
+			return b
+		}
 		zoneRanges, err := nodesRange.SubNetting(cidr.MethodSubnetNum, 16)
 		if err != nil {
 			b.errWithRuntime = append(b.errWithRuntime, fmt.Errorf("failed to subnet nodes CIDR %s: %w", rt.Spec.Shoot.Networking.Nodes, err))
@@ -283,7 +287,11 @@ func (b *ShootBuilder) WithRuntime(rt *infrastructuremanagerv1.Runtime) *ShootBu
 			},
 		}
 	case "azure":
-		nodesRange := cidr.ParseNoError(rt.Spec.Shoot.Networking.Nodes)
+		nodesRange, err := cidr.Parse(rt.Spec.Shoot.Networking.Nodes)
+		if err != nil {
+			b.errWithRuntime = append(b.errWithRuntime, fmt.Errorf("failed to parse nodes CIDR %s: %w", rt.Spec.Shoot.Networking.Nodes, err))
+			return b
+		}
 		zoneRanges, err := nodesRange.SubNetting(cidr.MethodSubnetNum, 4)
 		if err != nil {
 			b.errWithRuntime = append(b.errWithRuntime, fmt.Errorf("failed to subnet nodes CIDR %s: %w", rt.Spec.Shoot.Networking.Nodes, err))
@@ -351,7 +359,11 @@ func (b *ShootBuilder) WithRuntime(rt *infrastructuremanagerv1.Runtime) *ShootBu
 
 	case "alicloud":
 		if b.config.NetworkOwner == e2econfig.NetworkOwnerGardener {
-			nodesRange := cidr.ParseNoError(rt.Spec.Shoot.Networking.Nodes)
+			nodesRange, err := cidr.Parse(rt.Spec.Shoot.Networking.Nodes)
+			if err != nil {
+				b.errWithRuntime = append(b.errWithRuntime, fmt.Errorf("failed to parse nodes CIDR %s: %w", rt.Spec.Shoot.Networking.Nodes, err))
+				return b
+			}
 			zoneRanges, err := nodesRange.SubNetting(cidr.MethodSubnetNum, 16)
 			if err != nil {
 				b.errWithRuntime = append(b.errWithRuntime, fmt.Errorf("failed to subnet nodes CIDR %s: %w", rt.Spec.Shoot.Networking.Nodes, err))
