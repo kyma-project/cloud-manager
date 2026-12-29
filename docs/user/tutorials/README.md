@@ -29,3 +29,8 @@ Browse the Cloud Manager tutorials to learn how to create and use cloud resource
 * VPC DNS Link
   * [Linking Your Kyma Network to Microsoft Azure Private DNS Zone](01-60-10-azure-dns-zone-vpc-link.md) [**Beta feature**]
   * [Linking Your Kyma Network to Microsoft Azure DNS Private Resolver](01-60-20-azure-dns-resolver-vpc-link.md) [**Beta feature**]
+* Certificate
+  * [Using Certificate Custom Resources](./01-70-10-certificate.md)
+* WAF Policy
+  * [Exposing Applications with Kubernetes Gateway API, ALB, and WAF — Quickstart](./01-70-20-waf-policy-quickstart.md)
+  * [Exposing Applications with Kubernetes Gateway API, ALB, and WAF — Step-by-Step](./01-70-30-waf-policy-step-by-step.md)

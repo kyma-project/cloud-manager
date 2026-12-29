@@ -128,3 +128,15 @@ The `alicloudrediscluster.cloud-resources.kyma-project.io` CRD describes the Ali
 ### AzureVpcDnsLink CR [**Beta feature**]
 
 The `azurevpcdnslink.cloud-resources.kyma-project.io` CRD describes the Azure VPC DNS link between Kyma network and the remote Azure Private DNS. For more information, see [AzureVpcDnsLink Custom Resource](./04-40-40-azure-vpc-dns-link.md).
+
+## Certificate Resources
+
+### Certificate CR
+
+The `certificate.cloud-resources.kyma-project.io` CRD describes the import of SSL/TLS certificates into the cloud provider's certificate management service. Currently, only AWS Certificate Manager (ACM) is supported. For more information, see [Certificate Custom Resource](./04-70-10-certificate.md).
+
+## WAF Policy Resources
+
+### WafPolicy CR
+
+The `wafpolicy.cloud-resources.kyma-project.io` CRD describes an AWS WAF v2 WebACL managed as a Kubernetes resource. The WebACL ARN is exposed in the status for use in ALB Ingress annotations. Currently, only AWS is supported. For more information, see [WafPolicy Custom Resource](./04-70-20-waf-policy.md).
