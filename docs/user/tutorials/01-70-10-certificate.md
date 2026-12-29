@@ -16,7 +16,13 @@ Currently, only AWS is supported: certificates are imported into AWS Certificate
 
 To import a basic certificate without a certificate chain, follow these steps:
 
-1. Create a Kubernetes Secret with your certificate data.
+1. Export the namespace variable.
+
+   ```bash
+   export NAMESPACE="my-namespace"
+   ```
+
+2. Create a Kubernetes Secret with your certificate data.
 
    > [!NOTE]
    > Replace `./certificate.crt` and `./private.key` with the paths to your actual certificate and private key files.
@@ -24,10 +30,11 @@ To import a basic certificate without a certificate chain, follow these steps:
    ```bash
    kubectl create secret tls my-tls-secret \
      --cert=./certificate.crt \
-     --key=./private.key
+     --key=./private.key \
+     -n $NAMESPACE
    ```
 
-2. Create a Certificate CR that references the Secret.
+3. Create a Certificate CR that references the Secret.
 
    > [!NOTE]
    > The import operation typically completes within 1-2 minutes.
@@ -41,27 +48,28 @@ To import a basic certificate without a certificate chain, follow these steps:
    spec:
      secretRef:
        name: my-tls-secret
-       namespace: default
+       namespace: $NAMESPACE
    EOF
    ```
 
-3. Wait for the Certificate to reach the `Ready` state.
+4. Wait for the Certificate to reach the `Available` state.
 
    ```bash
-   kubectl wait --for=condition=Ready certificate/my-certificate --timeout=5m
+   kubectl wait --for=condition=Ready \
+     certificate.cloud-resources.kyma-project.io/my-certificate --timeout=5m
    ```
 
-4. Verify that the certificate was imported successfully.
+5. Verify that the certificate was imported successfully.
 
    ```bash
-   kubectl get certificate my-certificate
+   kubectl get certificate.cloud-resources.kyma-project.io my-certificate
    ```
 
    Expected output:
 
    ```console
-   NAME             STATE   PROVIDERID                                                                       AGE
-   my-certificate   Ready   arn:aws:acm:us-east-1:123456789012:certificate/abc123def-4567-890a-...           5m
+   NAME             STATE       PROVIDERID                                                                       AGE
+   my-certificate   Available   arn:aws:acm:us-east-1:123456789012:certificate/abc123def-4567-890a-...           5m
    ```
 
    The provider ID shown in the output can now be used to configure AWS services such as Application Load Balancers.
@@ -70,7 +78,13 @@ To import a basic certificate without a certificate chain, follow these steps:
 
 To import a certificate with a complete certificate chain (including intermediate certificates), follow these steps:
 
-1. Create a Kubernetes Secret with your certificate, private key, and certificate chain.
+1. Export the namespace variable if you haven't done so already.
+
+   ```bash
+   export NAMESPACE="my-namespace"
+   ```
+
+2. Create a Kubernetes Secret with your certificate, private key, and certificate chain.
 
    > [!NOTE]
    > The certificate chain file should contain all intermediate and root certificates concatenated in PEM format.
@@ -79,10 +93,11 @@ To import a certificate with a complete certificate chain (including intermediat
    kubectl create secret generic my-tls-secret-with-chain \
      --from-file=tls.crt=./certificate.crt \
      --from-file=tls.key=./private.key \
-     --from-file=ca.crt=./ca-bundle.crt
+     --from-file=ca.crt=./ca-bundle.crt \
+     -n $NAMESPACE
    ```
 
-2. Create a Certificate CR that references the Secret.
+3. Create a Certificate CR that references the Secret.
 
    > [!NOTE]
    > The import operation typically completes within 1-2 minutes.
@@ -96,20 +111,21 @@ To import a certificate with a complete certificate chain (including intermediat
    spec:
      secretRef:
        name: my-tls-secret-with-chain
-       namespace: default
+       namespace: $NAMESPACE
    EOF
    ```
 
-3. Wait for the Certificate to reach the `Ready` state.
+4. Wait for the Certificate to reach the `Available` state.
 
    ```bash
-   kubectl wait --for=condition=Ready certificate/my-certificate-with-chain --timeout=5m
+   kubectl wait --for=condition=Ready \
+     certificate.cloud-resources.kyma-project.io/my-certificate-with-chain --timeout=5m
    ```
 
-4. Inspect the certificate details.
+5. Inspect the certificate details.
 
    ```bash
-   kubectl get certificate my-certificate-with-chain -o yaml
+   kubectl get certificate.cloud-resources.kyma-project.io my-certificate-with-chain -o yaml
    ```
 
    The status section shows the provider ID and conditions:
@@ -120,8 +136,8 @@ To import a certificate with a complete certificate chain (including intermediat
      conditions:
      - type: Ready
        status: "True"
-       reason: Ready
-       message: Ready
+       reason: Available
+       message: Available
    ```
 
 ### Renewing a Certificate
@@ -134,6 +150,7 @@ To renew your certificate, follow these steps:
    kubectl create secret tls my-tls-secret \
      --cert=./new-certificate.crt \
      --key=./new-private.key \
+     -n $NAMESPACE \
      --dry-run=client -o yaml | kubectl apply -f -
    ```
 
@@ -145,7 +162,7 @@ To renew your certificate, follow these steps:
 3. Verify that the certificate was updated.
 
    ```bash
-   kubectl get certificate my-certificate -o yaml
+   kubectl get certificate.cloud-resources.kyma-project.io my-certificate -o yaml
    ```
 
 ### Deleting a Certificate
@@ -155,7 +172,7 @@ To remove a certificate from the cloud provider's certificate service, follow th
 1. Delete the Certificate CR.
 
    ```bash
-   kubectl delete certificate my-certificate
+   kubectl delete certificate.cloud-resources.kyma-project.io my-certificate
    ```
 
    > [!NOTE]
@@ -164,5 +181,11 @@ To remove a certificate from the cloud provider's certificate service, follow th
 2. Optionally, delete the Secret if it's no longer needed.
 
    ```bash
-   kubectl delete secret my-tls-secret
+   kubectl delete secret my-tls-secret -n $NAMESPACE
+   ```
+
+3. Optionally, delete the namespace if it's no longer needed.
+
+   ```bash
+   kubectl delete namespace $NAMESPACE
    ```

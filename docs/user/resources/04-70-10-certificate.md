@@ -45,11 +45,9 @@ The Certificate status includes the following fields:
 | **conditions** | array  | Standard Kubernetes conditions array. Includes a `Ready` condition with detailed status information.                  |
 
 > [!NOTE]
-> The `STATE` column shown by `kubectl get certificate` is derived from the `Ready` condition's reason — it is not a stored status field. Possible values: `Processing`, `Ready`, `Deleting`, `Error`.
+> The `STATE` column shown by `kubectl get certificate` is derived from the `Ready` condition's reason — it is not a stored status field. Possible values: `Processing`, `Available`, `Deleting`, `Error`, `ProviderError`.
 
 ## Sample Custom Resource
-
-### Minimal Configuration
 
 ```yaml
 apiVersion: cloud-resources.kyma-project.io/v1beta1
@@ -60,42 +58,4 @@ spec:
   secretRef:
     name: my-app-tls-secret
     namespace: my-namespace
-```
-
-### Complete Example with Certificate Chain
-
-1. Create a Secret with the certificate data:
-
-```bash
-kubectl create secret generic my-app-tls-secret \
-  --namespace my-namespace\
-  --from-file=tls.crt=./certificate.crt \
-  --from-file=tls.key=./private.key \
-  --from-file=ca.crt=./ca-bundle.crt
-```
-
-2. Create the Certificate CR:
-
-```yaml
-apiVersion: cloud-resources.kyma-project.io/v1beta1
-kind: Certificate
-metadata:
-  name: my-app-certificate-with-chain
-spec:
-  secretRef:
-    name: my-app-tls-secret
-    namespace: my-namespace
-```
-
-3. After the certificate is imported, you can view its status:
-
-```bash
-kubectl get certificate my-app-certificate-with-chain
-```
-
-Expected output:
-
-```console
-NAME                           STATE   PROVIDERID                                                                      AGE
-my-app-certificate-with-chain  Ready   arn:aws:acm:us-east-1:123456789012:certificate/abc123def-4567-890a-...          5m
 ```

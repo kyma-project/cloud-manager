@@ -18,7 +18,7 @@ The `Name` and `Scope` fields must **not** be included — Cloud Manager sets th
 
 ## WAF Attachment
 
-Cloud Manager creates and manages the WebACL but does not attach it to any load balancer. After the WafPolicy reaches the `Ready` state, attach the WebACL to an ALB Ingress using the `alb.ingress.kubernetes.io/wafv2-acl-arn` annotation:
+Cloud Manager creates and manages the WebACL but does not attach it to any load balancer. After the WafPolicy reaches the `Available` state, attach the WebACL to an ALB Ingress using the `alb.ingress.kubernetes.io/wafv2-acl-arn` annotation:
 
 ```yaml
 annotations:
@@ -44,7 +44,7 @@ The WafPolicy status includes the following fields:
 | **conditions** | array  | Standard Kubernetes conditions array. Includes a `Ready` condition with detailed status information.                  |
 
 > [!NOTE]
-> The `STATE` column shown by `kubectl get wafpolicy` is derived from the `Ready` condition's reason — it is not a stored status field. Possible values: `Processing`, `Ready`, `Deleting`, `Error`.
+> The `STATE` column shown by `kubectl get wafpolicy` is derived from the `Ready` condition's reason — it is not a stored status field. Possible values: `Processing`, `Available`, `Deleting`, `Error`, `ConfigurationError`, `Failure`.
 
 ## Sample Custom Resource
 
@@ -111,8 +111,8 @@ kubectl get wafpolicy my-app-waf
 Expected output:
 
 ```console
-NAME          STATE   PROVIDERID                                                                      AGE
-my-app-waf    Ready   arn:aws:wafv2:us-east-1:123456789012:regional/webacl/my-app-waf/...            3m
+NAME          STATE       PROVIDERID                                                                      AGE
+my-app-waf    Available   arn:aws:wafv2:us-east-1:123456789012:regional/webacl/my-app-waf/...            3m
 ```
 
 To retrieve the WebACL ARN for use in ALB annotations, run:
