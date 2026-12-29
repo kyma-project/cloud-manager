@@ -96,7 +96,7 @@ func (s *exposedDataStore) InsertAddress(project string, region string, address 
 		if err != nil {
 			return nil, fmt.Errorf("ip allocation failed: %w", err)
 		}
-		address.Address = new(cidr.ParseNoError(ip).CIDR().IP.String())
+		address.Address = new(cidr.MustParse(ip).CIDR().IP.String())
 	}
 	address.Status = new("IN_USE")
 	address.Region = new(fmt.Sprintf("https://www.googleapis.com/compute/v1/projects/%s/regions/%s", project, region))
