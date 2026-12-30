@@ -32,6 +32,9 @@ func createDatabase(ctx context.Context, st composed.State) (error, context.Cont
 			AccessKeysAuthentication: &accessKeysAuth,
 		},
 	}
+	if obj.Spec.RedisConfiguration.NotifyKeyspaceEvents != "" {
+		db.Properties.NotifyKeyspaceEvents = &obj.Spec.RedisConfiguration.NotifyKeyspaceEvents
+	}
 
 	err := state.client.CreateOrUpdateDatabase(ctx, state.resourceGroupName, obj.Name, DefaultDatabaseName, db)
 	if err != nil {

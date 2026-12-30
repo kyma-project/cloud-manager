@@ -293,6 +293,7 @@ var _ = Describe("Feature: KCP AzureManagedRedis", func() {
 					WithKcpAzureManagedRedisSKU(armredisenterprise.SKUNameBalancedB5),
 					WithKcpAzureManagedRedisClusteringPolicy(armredisenterprise.ClusteringPolicyEnterpriseCluster),
 					WithKcpAzureManagedRedisHighAvailability(true),
+					WithKcpAzureManagedRedisNotifyKeyspaceEvents("KEA"),
 					WithScope(name),
 				).
 				Should(Succeed(), "failed creating AzureManagedRedis")
@@ -352,6 +353,12 @@ var _ = Describe("Feature: KCP AzureManagedRedis", func() {
 			// enables zone redundancy by default in zonal regions; sending Enabled causes
 			// a 400 BadRequest on ComputeOptimized SKUs.
 			Expect(cluster.Properties.HighAvailability).To(BeNil(), "HighAvailability must not be sent for HA=true clusters")
+		})
+
+		By("And Then Azure database has notify-keyspace-events set", func() {
+			db, err := azureMock.GetDatabase(infra.Ctx(), resourceGroupName, name, "default")
+			Expect(err).ToNot(HaveOccurred())
+			Expect(db.Properties.NotifyKeyspaceEvents).To(Equal(new("KEA")))
 		})
 
 		// DELETE

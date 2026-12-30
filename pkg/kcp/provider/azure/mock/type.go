@@ -150,6 +150,7 @@ type RedisConfig interface {
 
 type ManagedRedisConfig interface {
 	GetManagedRedisCluster(ctx context.Context, resourceGroupName, clusterName string) (*armredisenterprise.Cluster, error)
+	GetDatabase(ctx context.Context, resourceGroupName, clusterName, databaseName string) (*armredisenterprise.Database, error)
 }
 
 type Configs interface {

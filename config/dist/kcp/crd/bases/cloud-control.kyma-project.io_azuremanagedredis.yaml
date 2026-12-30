@@ -75,6 +75,16 @@ spec:
                   rule: (size(self.name) > 0)
                 - message: IpRange is immutable.
                   rule: (self == oldSelf)
+              redisConfiguration:
+                properties:
+                  notify-keyspace-events:
+                    description: NotifyKeyspaceEvents enables Redis keyspace notifications,
+                      for example "KEA".
+                    type: string
+                type: object
+                x-kubernetes-validations:
+                - message: RedisConfiguration is immutable.
+                  rule: (self == oldSelf)
               remoteRef:
                 properties:
                   name:
