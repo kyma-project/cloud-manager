@@ -96,8 +96,8 @@ Keys and providers are case-sensitive. Write them exactly as in the table. Cloud
 | `exposeData` | `aws`, `azure`, `gcp`, `openstack`, `alicloud` | aws, azure, gcp, openstack | Reading the exposed data of a runtime's Scope |
 | `nfs41Gcp` | `gcp` | none | NFS 4.1 for zonal and regional GCP NFS instances |
 | `nukeBackupsAws` | `aws` | aws | Deleting the AWS backups left behind when a Kyma cluster is deleted |
-| `nukeBackupsAzure` | `azure` | none | The same for Azure. Also on wherever nfsBackup is on for azure. |
-| `nukeBackupsGcp` | `gcp` | gcp | The same for GCP |
+| `nukeBackupsAzure` | `azure` | none | Deleting the Azure backups left behind when a Kyma cluster is deleted. Also on wherever nfsBackup is on for azure. |
+| `nukeBackupsGcp` | `gcp` | gcp | Deleting the GCP backups left behind when a Kyma cluster is deleted |
 | `vpcPeeringSync` | `aws`, `azure` | none | Peering sync handling in VPC peering |
 | `runtimeSecurityAws` | `aws` | none | Runtime security for AWS runtimes |
 | `runtimeSecurityAzure` | `azure` | none | Runtime security for Azure runtimes |

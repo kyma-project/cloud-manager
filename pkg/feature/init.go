@@ -33,14 +33,20 @@ func init() {
 	currentEngine.Store(newEngineFromDir(logr.Discard(), ""))
 }
 
-func newEngineFromDir(logger logr.Logger, dir string) *engine {
-	return newEngine(engineInput{
-		Logger:          logger,
+// defaultEngineInput is the engine input of this binary's registry and embedded config.
+func defaultEngineInput() engineInput {
+	return engineInput{
 		ToggleKeys:      registryKeys(),
 		GateKeys:        behaviorGateKeys,
 		EmbeddedEnabled: embeddedEnabled,
-		Dir:             dir,
-	})
+		Info:            featureInfos(),
+	}
+}
+
+func newEngineFromDir(logger logr.Logger, dir string) *engine {
+	in := defaultEngineInput()
+	in.Logger, in.Dir = logger, dir
+	return newEngine(in)
 }
 
 // InitializeFromDir replaces the embedded engine with one loaded from dir; only the first call succeeds.

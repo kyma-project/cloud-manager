@@ -1,0 +1,22 @@
+nfsBackup:
+  # left out, not on KCP as of 2026-12-14: s-0101, s-0102
+  - title: Enable NFS Backup for Team Z (aws)
+    provider: aws
+    shoots: ["s-0103", "s-0104"]
+  # added: Microsoft Teams 2026-08-18, Jane Doe
+  # env-9 https://api.s-0105.example.com
+  - title: Enable NFS Backup for Team Z (gcp)
+    provider: gcp
+    shoots: [
+      "s-0105", "s-0106", # env-9
+      "s-0107"
+    ]
+nfs:
+  - title: Enable SapNfsVolume for Team Y
+    provider: openstack
+    shoots: ["s-0108"]
+  # left out, not on KCP as of 2026-12-14: s-0109
+  # email 2026-09-12, Jane Doe
+  - title: Enable SapNfsVolume for Team X
+    provider: openstack
+    shoots: ["s-0110", "s-0111"]

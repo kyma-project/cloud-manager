@@ -24,7 +24,7 @@ Keys and providers are case-sensitive. A bad entry is skipped and logged as `fea
 A feature key is the value of a `types.FeatureName` constant in [`types/types.go`](./types/types.go). It is one of:
 
 - A CRD feature (`nfs`, `redis`, `peering`, ...) in the `registry` of [`registry.go`](./registry.go). The SKR looper gates every controller, indexer and installer manifest of it. A CRD type names its feature with `SpecificToFeature()`; a core-type controller declares it with `WithFeature(name, providers...)`.
-- A behavior gate (`exposeData`, `nukeBackupsAws`, ...) in `behaviorGateKeys`. Code reads it as `feature.<Gate>.Value(ctx)` or `.Predicate()` inside a pipeline. It does not start or stop a controller.
+- A behavior gate (`exposeData`, `nukeBackupsAws`, ...) in `behaviorGates`. Code reads it as `feature.<Gate>.Value(ctx)` or `.Predicate()` inside a pipeline. It does not start or stop a controller.
 
 Two names are not keys. `module` is always on. `prerequisite` is on unless the runtime is on the trial plan. A feature name that is `unknown` or not in the registry is off and is a registration defect.
 
@@ -76,6 +76,60 @@ The engine reads the first of: `FEATURE_CONFIG_DIR`, `CONFIG_DIR`, `./config/con
 | `make test-ff FEATURE_VALIDATE_DIR=<dir>` | Also validates `<dir>`. Prints every issue and the effective matrix. |
 
 A controller test that passes on `make test` and times out on `make test-ga` lacks `SkipIfFeatureDisabled`. See [Adding a feature](../../docs/contributor/adding-a-feature.md).
+
+## featurectl
+
+`featurectl matrix` prints the configured feature matrix of a feature config as JSON, for the feature matrix dashboard. It builds a private engine from [`BuildMatrixReport`](./report.go); it does not touch the running engine.
+
+Give exactly one input:
+
+```
+go run ./cmd/featurectl matrix --config-dir <dir>
+go run ./cmd/featurectl matrix --values-file <helm values>
+```
+
+`--values-file` reads `manager.configFiles`: every key becomes `<key>.yaml` and reaches the engine, except the legacy `featureFlags` key, which is dropped silently. A `featureFlags.yaml` file in a config dir gives a warning instead. Near-miss keys such as a misspelled `features_*` reach the engine, so both inputs report them the same way. An unrelated key such as `cloudmanager` gets no issue. YAML aliases and merge keys (`<<`) are resolved by these rules: the last of duplicate own keys wins, the first source wins across `<<: [a, b]`, and own keys win over merged ones. Alias and merge expansion is capped at a work budget of 100,000 visited nodes and entries and at 256 levels of nesting; the cap does not limit the file size. An empty flag value counts as not given.
+
+An existing directory with no `features_*` files is not an error: the report shows the embedded GA config and every file state is `absent`.
+
+### Output
+
+| Field | Content |
+|---|---|
+| `schemaVersion` | Report schema version, `1`. |
+| `providers` | Every known provider, the columns of the matrix. |
+| `files` | State of each `features_*` file: `loaded`, `blank`, `absent`, or `ignored`. |
+| `features[]` | One entry per key: `key`, `kind` (`crd` or `gate`), `title`, `description`, `providers`, `gaProviders`, `cells`, and `rules` when a cell is conditional. |
+| `issues[]` | Config problems; an empty list when there are none. |
+
+- `features[].providers` are the providers the edge config lists for the key, plus any provider whose cell is not `off` (`on`, `conditional` or `disabled-by-list`). `cells` has an entry for each of them and maps it to `on`, `off`, `conditional`, or `disabled-by-list`. The top-level `providers` is every known provider. `gaProviders` are the known providers the embedded GA config lists for the key.
+- `features[].rules` maps a provider with a conditional cell to the rules that can turn it on. A rule has `type` (`strict` or `loose`) and `title`. A strict rule adds `provider` and `shoots`; a loose rule adds `key` and `attributes`.
+- `issues[]` have `severity` (`error` or `warning`), `file`, `path`, `reason`, `effect`, and optionally `hint`.
+- `reason` on an issue is the cause of the problem.
+
+Known limit: cells come from each key's own config only. A gate that is also on where another key is on is not folded in. `nukeBackupsAzure` is on where `nfsBackup` is on for azure, and its cells do not show that; its description says so. `azureRwxPv` acts only where `nukeBackupsAzure` is on, and its cells do not show that either.
+
+Every string is untrusted text; escape it before rendering.
+
+```
+go run ./cmd/featurectl matrix --config-dir pkg/feature/edge | jq -r '.features[] | select(.cells.aws == "on") | .key'
+```
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | The report was printed. Config issues are in `issues`, not in the exit code. |
+| 1 | The input is unusable: a missing or unreadable path, a path that is not a directory, or a values file that is unparsable or whose `manager` or `manager.configFiles` is not a map. |
+| 2 | Usage error: unknown command or flag, or not exactly one of `--config-dir` and `--values-file`. |
+
+### Schema version
+
+Additive changes keep `schemaVersion` at 1. Removing or renaming a field bumps it.
+
+### New keys
+
+A new feature key needs a `title` and a `description`, or the registry test fails. The description is the Controls text of the key in [Feature Configuration](../../docs/operator/feature-configuration.md).
 
 ## Running e2e
 

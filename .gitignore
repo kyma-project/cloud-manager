@@ -67,3 +67,6 @@ kubeconfig*.*
 *.tfvars
 *.tfvars.json
 crash*.log
+
+# featurectl build output
+/cmd/featurectl/featurectl

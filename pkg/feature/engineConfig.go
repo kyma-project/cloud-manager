@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 
 	"gopkg.in/yaml.v3"
 )
@@ -83,6 +85,19 @@ const (
 	outcomeIgnored
 )
 
+func (o fileOutcome) String() string {
+	switch o {
+	case outcomeBlank:
+		return "blank"
+	case outcomeLoaded:
+		return "loaded"
+	case outcomeIgnored:
+		return "ignored"
+	default:
+		return "absent"
+	}
+}
+
 type configSet struct {
 	enabled  enableConfig
 	strict   strictConfig
@@ -101,12 +116,24 @@ func loadConfigDir(dir string, keys keyCatalog) *configSet {
 		set.issues = append(set.issues, *issue)
 		return set
 	}
-	set.outcomes[fileEnabled] = loadInto(set, dir, fileEnabled, &set.enabled, keys.decodeEnabled)
-	set.outcomes[fileStrict] = loadInto(set, dir, fileStrict, &set.strict, keys.decodeStrict)
-	set.outcomes[fileLoose] = loadInto(set, dir, fileLoose, &set.loose, keys.decodeLoose)
-	set.outcomes[fileDisabled] = loadInto(set, dir, fileDisabled, &set.disabled, keys.decodeDisabled)
-	set.issues = append(set.issues, unrecognizedFileIssues(dir)...)
+	loadFiles(set, keys, func(name string) (*yaml.Node, fileOutcome) { return readConfigNode(set, dir, name) })
+	set.issues = append(set.issues, dirFileIssues(dir)...)
 	return set
+}
+
+// loadConfigNodes loads already parsed files keyed by base name; other names only get the unrecognized file issues.
+func loadConfigNodes(files map[string]*yaml.Node, keys keyCatalog) *configSet {
+	set := &configSet{outcomes: map[string]fileOutcome{}}
+	loadFiles(set, keys, func(name string) (*yaml.Node, fileOutcome) { return nodeRoot(files[name]) })
+	set.issues = append(set.issues, unrecognizedFileIssues(slices.Sorted(maps.Keys(files)))...)
+	return set
+}
+
+func loadFiles(set *configSet, keys keyCatalog, load func(name string) (*yaml.Node, fileOutcome)) {
+	set.outcomes[fileEnabled] = loadInto(set, fileEnabled, load, &set.enabled, keys.decodeEnabled)
+	set.outcomes[fileStrict] = loadInto(set, fileStrict, load, &set.strict, keys.decodeStrict)
+	set.outcomes[fileLoose] = loadInto(set, fileLoose, load, &set.loose, keys.decodeLoose)
+	set.outcomes[fileDisabled] = loadInto(set, fileDisabled, load, &set.disabled, keys.decodeDisabled)
 }
 
 func checkConfigDir(dir string) *configIssue {
@@ -132,26 +159,15 @@ func checkConfigDir(dir string) *configIssue {
 	return nil
 }
 
-func loadInto[T any](s *configSet, dir, name string, target *T, decode decodeFunc[T]) fileOutcome {
-	data, outcome, issue := readConfigFile(dir, name)
-	if issue != nil {
-		s.issues = append(s.issues, *issue)
-	}
-	if outcome != outcomeLoaded {
+func loadInto[T any](s *configSet, name string, load func(name string) (*yaml.Node, fileOutcome), target *T, decode decodeFunc[T]) fileOutcome {
+	root, outcome := load(name)
+	if root == nil {
 		return outcome
 	}
-	if len(bytes.TrimSpace(data)) == 0 {
-		return outcomeBlank
-	}
-	var doc yaml.Node
-	if err := yaml.Unmarshal(data, &doc); err != nil {
-		s.issues = append(s.issues, parseErrorIssue(name, err))
-		return outcomeIgnored
-	}
-	root := documentRoot(&doc)
-	if root == nil {
-		return outcomeBlank
-	}
+	return decodeNode(s, name, root, target, decode)
+}
+
+func decodeNode[T any](s *configSet, name string, root *yaml.Node, target *T, decode decodeFunc[T]) fileOutcome {
 	decoded, issues, ok := decode(root)
 	s.issues = append(s.issues, issues...)
 	if !ok {
@@ -159,6 +175,42 @@ func loadInto[T any](s *configSet, dir, name string, target *T, decode decodeFun
 	}
 	*target = decoded
 	return outcomeLoaded
+}
+
+// readConfigNode reads and parses a file; the node is nil unless the file holds a document to decode.
+func readConfigNode(s *configSet, dir, name string) (*yaml.Node, fileOutcome) {
+	data, outcome, issue := readConfigFile(dir, name)
+	if issue != nil {
+		s.issues = append(s.issues, *issue)
+	}
+	if outcome != outcomeLoaded {
+		return nil, outcome
+	}
+	if len(bytes.TrimSpace(data)) == 0 {
+		return nil, outcomeBlank
+	}
+	var doc yaml.Node
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		s.issues = append(s.issues, parseErrorIssue(name, err))
+		return nil, outcomeIgnored
+	}
+	return nodeRoot(&doc)
+}
+
+// nodeRoot returns the content of a document or bare node; the node is nil when the file is absent or blank.
+func nodeRoot(n *yaml.Node) (*yaml.Node, fileOutcome) {
+	switch {
+	case n == nil:
+		return nil, outcomeAbsent
+	case n.Kind == yaml.DocumentNode:
+		n = documentRoot(n)
+	case n.Kind == 0 || isNull(n):
+		n = nil
+	}
+	if n == nil {
+		return nil, outcomeBlank
+	}
+	return n, outcomeLoaded
 }
 
 func parseErrorIssue(name string, err error) configIssue {
@@ -221,7 +273,7 @@ func documentRoot(doc *yaml.Node) *yaml.Node {
 	return doc.Content[0]
 }
 
-func unrecognizedFileIssues(dir string) []configIssue {
+func dirFileIssues(dir string) []configIssue {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return []configIssue{{
@@ -232,9 +284,17 @@ func unrecognizedFileIssues(dir string) []configIssue {
 			Effect:   effectUnrecognizedNotReported,
 		}}
 	}
-	var issues []configIssue
+	names := make([]string, 0, len(entries))
 	for _, entry := range entries {
-		if issue := unrecognizedFileIssue(entry.Name()); issue != nil {
+		names = append(names, entry.Name())
+	}
+	return unrecognizedFileIssues(names)
+}
+
+func unrecognizedFileIssues(names []string) []configIssue {
+	var issues []configIssue
+	for _, name := range names {
+		if issue := unrecognizedFileIssue(name); issue != nil {
 			issues = append(issues, *issue)
 		}
 	}

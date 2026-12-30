@@ -11,7 +11,7 @@ Adding a CRD to an existing feature touches only the CRD type and its tests (row
 | # | File | Change |
 |---|---|---|
 | 1 | `pkg/feature/types/types.go` | Add the `FeatureName` constant. The key in config files is its value. |
-| 2 | `pkg/feature/registry.go` | Add the feature to `registry`. `TestRegistryDrift` fails when the constants and the registry differ. |
+| 2 | `pkg/feature/registry.go` | Add the feature to `registry`, with its `title` and its `description`, the Controls text of the operator key table. `TestRegistryDrift` fails when the constants and the registry differ. |
 | 3 | `api/cloud-resources/v1beta1/<kind>_types.go` | Implement `SpecificToFeature()` and `SpecificToProviders()`. Return `nil` providers for all providers, otherwise only `cloudcontrolv1beta1.ProviderType` constants. |
 | 4 | Setup function of a core-type controller, such as `SetupAzureRwxPvReconciler` | Call `WithFeature(name, providers...)` on the builder. Indexers cannot declare a feature, so every indexed object must be feature-aware. A type that is already feature-aware must not be declared. |
 | 5 | `pkg/feature/edge/features_enabled.yaml` | List the key for every provider where it has a CRD, or for the declared providers. `make test-ff` and the `pkg/feature` edge tests fail otherwise. |
@@ -21,7 +21,7 @@ Adding a CRD to an existing feature touches only the CRD type and its tests (row
 
 Nothing else is needed while the feature is not GA: it is off everywhere except where a landscape enables it. To make it GA, see [Graduating a feature to GA](./graduating-feature-to-ga.md).
 
-A new behavior gate (a branch inside a pipeline, not a CRD) needs its own `ff<Name>.go`, its key in `behaviorGateKeys` in `pkg/feature/registry.go`, its providers in the `newGate` call when only some providers read it, a line in the edge file listing exactly the providers it acts on, and a row in the key table of `docs/operator/feature-configuration.md`. `hack/check-feature-docs.sh` fails without the row.
+A new behavior gate (a branch inside a pipeline, not a CRD) needs its own `ff<Name>.go`, the gate in `behaviorGates` in `pkg/feature/registry.go`, its `title` and `description` (the Controls text) and its providers in the `newGate` call when only some providers read it, a line in the edge file listing exactly the providers it acts on, and a row in the key table of `docs/operator/feature-configuration.md`. `hack/check-feature-docs.sh` fails without the row.
 
 ## Registration defects
 
