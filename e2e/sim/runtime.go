@@ -159,6 +159,10 @@ func (r *simRuntime) reconcileRequest(ctx context.Context, request reconcile.Req
 			return reconcile.Result{RequeueAfter: util.Timing.T10000ms()}, nil
 		}
 
+		if err := deleteStructuredAuthConfigMap(ctx, r.garden, rt.Spec.Shoot.Name, r.config.GardenNamespace); err != nil {
+			return reconcile.Result{}, fmt.Errorf("error deleting structured auth ConfigMap: %w", err)
+		}
+
 		logger.Info("Removing Runtime finalizer")
 		_, err = composed.PatchObjRemoveFinalizer(ctx, infrastructuremanagerv1.Finalizer, rt, r.kcp)
 		if err != nil {
@@ -187,6 +191,9 @@ func (r *simRuntime) reconcileRequest(ctx context.Context, request reconcile.Req
 		if err != nil {
 			logger.Error(err, "Error loading CloudProfiles")
 			return reconcile.Result{}, err
+		}
+		if err := createOrUpdateStructuredAuthConfigMap(ctx, r.garden, rt.Spec.Shoot.Name, r.config.GardenNamespace, r.config); err != nil {
+			return reconcile.Result{}, fmt.Errorf("error creating structured auth ConfigMap: %w", err)
 		}
 		shootBuilder := NewShootBuilder(cpr, r.config).
 			WithRuntime(rt)
@@ -230,6 +237,30 @@ func (r *simRuntime) reconcileRequest(ctx context.Context, request reconcile.Req
 	}
 
 	//logger.Info("Shoot is loaded")
+
+	if err := createOrUpdateStructuredAuthConfigMap(ctx, r.garden, rt.Spec.Shoot.Name, r.config.GardenNamespace, r.config); err != nil {
+		return reconcile.Result{}, fmt.Errorf("error updating structured auth ConfigMap: %w", err)
+	}
+
+	// Ensure structuredAuthentication is wired into the Shoot spec (may be missing for Shoots
+	// created before this field was added to ShootBuilder).
+	wantConfigMapName := structuredAuthConfigMapName(rt.Spec.Shoot.Name)
+	if shoot.Spec.Kubernetes.KubeAPIServer == nil ||
+		shoot.Spec.Kubernetes.KubeAPIServer.StructuredAuthentication == nil ||
+		shoot.Spec.Kubernetes.KubeAPIServer.StructuredAuthentication.ConfigMapName != wantConfigMapName {
+		patch := client.MergeFrom(shoot.DeepCopy())
+		if shoot.Spec.Kubernetes.KubeAPIServer == nil {
+			shoot.Spec.Kubernetes.KubeAPIServer = &gardenertypes.KubeAPIServerConfig{}
+		}
+		shoot.Spec.Kubernetes.KubeAPIServer.StructuredAuthentication = &gardenertypes.StructuredAuthentication{
+			ConfigMapName: wantConfigMapName,
+		}
+		if err := r.garden.Patch(ctx, shoot, patch); err != nil {
+			return reconcile.Result{}, fmt.Errorf("error patching Shoot structuredAuthentication: %w", err)
+		}
+		logger.Info("Patched Shoot with structuredAuthentication", "configMapName", wantConfigMapName)
+		return reconcile.Result{RequeueAfter: util.Timing.T1000ms()}, nil
+	}
 
 	if len(shoot.Status.LastErrors) > 0 {
 		statusChanged := false

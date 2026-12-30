@@ -29,6 +29,15 @@ oidcClientId: abc-123
 # shoot oidc issuer url
 oidcIssuerUrl: https://oidc.example.com
 
+# KCP OIDC issuer URL — the OIDC discovery endpoint of the KCP cluster (GKE service account token issuer).
+# Required when SKR_AUTH_MODE=oidc. Set to the KCP cluster's issuer, e.g.:
+#   https://container.googleapis.com/v1/projects/<project>/locations/<region>/clusters/<cluster>
+# When set, the sim adds a second JWT entry to structured-auth-config-{shoot} trusting this issuer.
+kcpOidcIssuerUrl: https://container.googleapis.com/v1/projects/my-project/locations/europe-west1/clusters/kcp-cluster
+# KCP OIDC audience — must match the audience used when projecting the service account token.
+# Defaults to https://kubernetes.default.svc if omitted.
+kcpOidcAudience: https://kubernetes.default.svc
+
 # shoot admins
 administrators:
   - john.smith@example.com

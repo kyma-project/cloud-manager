@@ -1,0 +1,125 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kcp-cloud-manager-role
+rules:
+  # Cloud Manager CRDs on SKR — watch, update status, reconcile
+  - apiGroups: ["cloud-resources.kyma-project.io"]
+    resources:
+      - alicloudnfsvolumes
+      - alicloudredisclusters
+      - alicloudredisinstances
+      - awsnfsbackupschedules
+      - awsnfsvolumes
+      - awsnfsvolumebackups
+      - awsnfsvolumerestores
+      - awsredisclusters
+      - awsredisinstances
+      - awsvpcpeerings
+      - azuremanagedredises
+      - azureredisclusters
+      - azureredisinstances
+      - azurerwxbackupschedules
+      - azurerwxvolumebackups
+      - azurerwxvolumerestores
+      - azurevpcdnslinks
+      - azurevpcpeerings
+      - certificates
+      - cloudresources
+      - gcpnfsbackupschedules
+      - gcpnfsvolumes
+      - gcpnfsvolumebackups
+      - gcpnfsvolumebackupdiscoveries
+      - gcpnfsvolumerestores
+      - gcpredisclusters
+      - gcpredisinstances
+      - gcpsubnets
+      - gcpvpcpeerings
+      - ipranges
+      - sapnfsvolumes
+      - sapnfsvolumesnapshots
+      - sapnfsvolumesnapshotrestores
+      - sapnfsvolumesnapshotschedules
+      - wafpolicies
+    verbs: ["get", "list", "watch", "update", "patch"]
+  # IpRange — created by Cloud Manager as a default if not present
+  - apiGroups: ["cloud-resources.kyma-project.io"]
+    resources: ["ipranges"]
+    verbs: ["create"]
+  - apiGroups: ["cloud-resources.kyma-project.io"]
+    resources:
+      - alicloudnfsvolumes/status
+      - alicloudredisclusters/status
+      - alicloudredisinstances/status
+      - awsnfsbackupschedules/status
+      - awsnfsvolumes/status
+      - awsnfsvolumebackups/status
+      - awsnfsvolumerestores/status
+      - awsredisclusters/status
+      - awsredisinstances/status
+      - awsvpcpeerings/status
+      - azuremanagedredises/status
+      - azureredisclusters/status
+      - azureredisinstances/status
+      - azurerwxbackupschedules/status
+      - azurerwxvolumebackups/status
+      - azurerwxvolumerestores/status
+      - azurevpcdnslinks/status
+      - azurevpcpeerings/status
+      - certificates/status
+      - cloudresources/status
+      - gcpnfsbackupschedules/status
+      - gcpnfsvolumes/status
+      - gcpnfsvolumebackups/status
+      - gcpnfsvolumebackupdiscoveries/status
+      - gcpnfsvolumerestores/status
+      - gcpredisclusters/status
+      - gcpredisinstances/status
+      - gcpsubnets/status
+      - gcpvpcpeerings/status
+      - ipranges/status
+      - sapnfsvolumes/status
+      - sapnfsvolumesnapshots/status
+      - sapnfsvolumesnapshotrestores/status
+      - sapnfsvolumesnapshotschedules/status
+      - wafpolicies/status
+    verbs: ["get", "update", "patch"]
+  # PersistentVolumes and PersistentVolumeClaims — created/managed by NFS volume reconcilers (AWS, GCP, Alicloud, SAP)
+  - apiGroups: [""]
+    resources: ["persistentvolumes", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Connection secrets written to customer namespaces by Redis reconcilers
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch", "create", "update", "delete"]
+  # kyma-system/kyma-info ConfigMap written by exposedDataSaveToSkr (NAT gateway IPs)
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "create", "update"]
+  # Events
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+  # Namespace get/create; kyma-system normally exists on a Kyma SKR — create is a defensive fallback in exposedDataSaveToSkr
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "create"]
+  # CRD cleanup on module uninstall — cloudresources reconciler deletes .cloud-resources.kyma-project.io CRDs
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources: ["customresourcedefinitions"]
+    verbs: ["get", "create", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kcp-cloud-manager
+  labels:
+    operator.kyma-project.io/managed-by: infrastructure-manager
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kcp-cloud-manager-role
+subjects:
+  - kind: User
+    name: "system:kcp:cloud-manager"   # username mapped from KCP SA token (see EPIC Step 2.2)
+    apiGroup: rbac.authorization.k8s.io

@@ -54,6 +54,9 @@ type ConfigType struct {
 	OidcClientId  string `yaml:"oidcClientId" json:"oidcClientId"`
 	OidcIssuerUrl string `yaml:"oidcIssuerUrl" json:"oidcIssuerUrl"`
 
+	KcpOidcIssuerUrl string `yaml:"kcpOidcIssuerUrl" json:"kcpOidcIssuerUrl"`
+	KcpOidcAudience  string `yaml:"kcpOidcAudience" json:"kcpOidcAudience"`
+
 	Administrators []string `yaml:"administrators" json:"administrators"`
 
 	CloudProfiles map[string]string `yaml:"cloudProfiles" json:"cloudProfiles"`
@@ -221,6 +224,10 @@ func initConfig(cfg config.Config, obj *ConfigType) {
 		config.Path(
 			"tfCmd",
 			config.DefaultScalar("terraform"),
+		),
+		config.Path(
+			"kcpOidcAudience",
+			config.DefaultScalar("https://kubernetes.default.svc"),
 		),
 	)
 }

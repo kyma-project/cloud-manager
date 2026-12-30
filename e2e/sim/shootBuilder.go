@@ -190,6 +190,9 @@ func (b *ShootBuilder) WithRuntime(rt *infrastructuremanagerv1.Runtime) *ShootBu
 			MaxMutatingInflight:    new(int32(400)),
 		},
 		EventTTL: &metav1.Duration{Duration: time.Hour},
+		StructuredAuthentication: &gardenertypes.StructuredAuthentication{
+			ConfigMapName: structuredAuthConfigMapName(rt.Spec.Shoot.Name),
+		},
 	}
 
 	b.obj.Spec.Networking = &gardenertypes.Networking{
