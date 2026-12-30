@@ -226,13 +226,63 @@ func TestRegistryEntriesNameTheirKey(t *testing.T) {
 	}
 }
 
+type describedKey struct {
+	key, title, description string
+}
+
+func missingMetadata(entries []describedKey) []string {
+	var failures []string
+	for _, entry := range entries {
+		if strings.TrimSpace(entry.title) == "" {
+			failures = append(failures, strconv.Quote(entry.key)+" has no title")
+		}
+		if strings.TrimSpace(entry.description) == "" {
+			failures = append(failures, strconv.Quote(entry.key)+" has no description")
+		}
+	}
+	return failures
+}
+
+func registeredMetadata() []describedKey {
+	var entries []describedKey
+	for key, toggle := range registry {
+		entries = append(entries, describedKey{key, toggle.title, toggle.description})
+	}
+	for _, gate := range behaviorGates {
+		entries = append(entries, describedKey{gate.key, gate.title, gate.description})
+	}
+	return entries
+}
+
+func TestRegisteredKeysHaveTitleAndDescription(t *testing.T) {
+	t.Run("the real registry passes", func(t *testing.T) {
+		seen := map[string]struct{}{}
+		for _, entry := range registeredMetadata() {
+			_, duplicate := seen[entry.key]
+			assert.False(t, duplicate, "key %s is registered twice", entry.key)
+			seen[entry.key] = struct{}{}
+		}
+		assert.Empty(t, missingMetadata(registeredMetadata()))
+	})
+
+	t.Run("an empty or blank title or description fails", func(t *testing.T) {
+		failures := missingMetadata([]describedKey{
+			{"ok", "Title", "Description"},
+			{"noTitle", "", "Description"},
+			{"blankDescription", "Title", "  "},
+		})
+
+		assert.Equal(t, []string{`"noTitle" has no title`, `"blankDescription" has no description`}, failures)
+	})
+}
+
 func TestGateKeyScan(t *testing.T) {
 	src := `package p
 const flag = "k1"
-var A = newGate(flag)
-var B = newProviderGate("k2", p)
-var C = &behaviorGate{key: flag, evaluate: f}
-var d = newGate("k3")
+var A = newGate(flag, "title", "description")
+var B = newProviderGate("k2", "title", "description", p)
+var C = &behaviorGate{key: flag, title: "title", description: "description", evaluate: f}
+var d = newGate("k3", "title", "description")
 var E = somethingElse(flag)
 var F = &other{key: flag}
 `

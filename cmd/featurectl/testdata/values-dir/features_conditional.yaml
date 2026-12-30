@@ -1,0 +1,6 @@
+nfs:
+  # slack 2026-03-07, #team-channel, Jane Doe
+  - title: Enable SapNfsVolume for BDC
+    provider: openstack
+    shoots:
+      - s-0001 # sandbox-0

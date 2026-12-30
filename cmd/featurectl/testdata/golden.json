@@ -1,0 +1,400 @@
+{
+  "schemaVersion": 1,
+  "providers": [
+    "aws",
+    "azure",
+    "gcp",
+    "openstack",
+    "alicloud"
+  ],
+  "files": {
+    "features_conditional.yaml": "loaded",
+    "features_conditional_loose.yaml": "loaded",
+    "features_disabled.yaml": "loaded",
+    "features_enabled.yaml": "loaded"
+  },
+  "features": [
+    {
+      "key": "azureManagedRedis",
+      "kind": "crd",
+      "title": "Azure Managed Redis",
+      "description": "Azure Managed Redis",
+      "providers": [
+        "azure"
+      ],
+      "gaProviders": [],
+      "cells": {
+        "azure": "off"
+      }
+    },
+    {
+      "key": "azureRwxPv",
+      "kind": "crd",
+      "title": "Azure Files share cleanup",
+      "description": "Cleanup of the Azure Files shares behind released volumes. Acts only where `nukeBackupsAzure` is also on for azure.",
+      "providers": [
+        "azure"
+      ],
+      "gaProviders": [],
+      "cells": {
+        "azure": "off"
+      }
+    },
+    {
+      "key": "certificate",
+      "kind": "crd",
+      "title": "AWS certificates",
+      "description": "AWS certificates",
+      "providers": [
+        "aws"
+      ],
+      "gaProviders": [],
+      "cells": {
+        "aws": "off"
+      }
+    },
+    {
+      "key": "exposeData",
+      "kind": "gate",
+      "title": "Exposed data",
+      "description": "Reading the exposed data of a runtime's Scope",
+      "providers": [
+        "aws",
+        "azure",
+        "gcp",
+        "openstack",
+        "alicloud"
+      ],
+      "gaProviders": [
+        "aws",
+        "azure",
+        "gcp",
+        "openstack"
+      ],
+      "cells": {
+        "alicloud": "off",
+        "aws": "off",
+        "azure": "off",
+        "gcp": "off",
+        "openstack": "off"
+      }
+    },
+    {
+      "key": "nfs",
+      "kind": "crd",
+      "title": "NFS volumes",
+      "description": "NFS volumes",
+      "providers": [
+        "aws",
+        "gcp",
+        "openstack",
+        "alicloud"
+      ],
+      "gaProviders": [
+        "aws",
+        "gcp"
+      ],
+      "cells": {
+        "alicloud": "off",
+        "aws": "on",
+        "gcp": "on",
+        "openstack": "conditional"
+      },
+      "rules": {
+        "openstack": [
+          {
+            "type": "strict",
+            "title": "Enable SapNfsVolume for BDC",
+            "provider": "openstack",
+            "shoots": [
+              "s-0001",
+              "s-0002"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "nfs41Gcp",
+      "kind": "gate",
+      "title": "NFS 4.1 on GCP",
+      "description": "NFS 4.1 for zonal and regional GCP NFS instances",
+      "providers": [
+        "gcp"
+      ],
+      "gaProviders": [],
+      "cells": {
+        "gcp": "off"
+      }
+    },
+    {
+      "key": "nfsBackup",
+      "kind": "crd",
+      "title": "NFS backups",
+      "description": "NFS backups, backup schedules, and restores",
+      "providers": [
+        "aws",
+        "azure",
+        "gcp",
+        "openstack",
+        "alicloud"
+      ],
+      "gaProviders": [],
+      "cells": {
+        "alicloud": "conditional",
+        "aws": "conditional",
+        "azure": "conditional",
+        "gcp": "conditional",
+        "openstack": "conditional"
+      },
+      "rules": {
+        "alicloud": [
+          {
+            "type": "loose",
+            "title": "Enable nfsBackup for Team Y",
+            "key": "nfsBackup",
+            "attributes": {
+              "globalAccount": "ga-0004"
+            }
+          }
+        ],
+        "aws": [
+          {
+            "type": "loose",
+            "title": "Enable nfsBackup for Team Y",
+            "key": "nfsBackup",
+            "attributes": {
+              "globalAccount": "ga-0004"
+            }
+          }
+        ],
+        "azure": [
+          {
+            "type": "loose",
+            "title": "Enable nfsBackup for Team Y",
+            "key": "nfsBackup",
+            "attributes": {
+              "globalAccount": "ga-0004"
+            }
+          }
+        ],
+        "gcp": [
+          {
+            "type": "loose",
+            "title": "Enable nfsBackup for Team Y",
+            "key": "nfsBackup",
+            "attributes": {
+              "globalAccount": "ga-0004"
+            }
+          }
+        ],
+        "openstack": [
+          {
+            "type": "loose",
+            "title": "Enable nfsBackup for Team Y",
+            "key": "nfsBackup",
+            "attributes": {
+              "globalAccount": "ga-0004"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "nukeBackupsAws",
+      "kind": "gate",
+      "title": "Backup cleanup on AWS",
+      "description": "Deleting the AWS backups left behind when a Kyma cluster is deleted",
+      "providers": [
+        "aws"
+      ],
+      "gaProviders": [
+        "aws"
+      ],
+      "cells": {
+        "aws": "off"
+      }
+    },
+    {
+      "key": "nukeBackupsAzure",
+      "kind": "gate",
+      "title": "Backup cleanup on Azure",
+      "description": "Deleting the Azure backups left behind when a Kyma cluster is deleted. Also on wherever nfsBackup is on for azure.",
+      "providers": [
+        "azure"
+      ],
+      "gaProviders": [],
+      "cells": {
+        "azure": "off"
+      }
+    },
+    {
+      "key": "nukeBackupsGcp",
+      "kind": "gate",
+      "title": "Backup cleanup on GCP",
+      "description": "Deleting the GCP backups left behind when a Kyma cluster is deleted",
+      "providers": [
+        "gcp"
+      ],
+      "gaProviders": [
+        "gcp"
+      ],
+      "cells": {
+        "gcp": "off"
+      }
+    },
+    {
+      "key": "peering",
+      "kind": "crd",
+      "title": "VPC peering",
+      "description": "VPC peering",
+      "providers": [
+        "aws",
+        "azure",
+        "gcp"
+      ],
+      "gaProviders": [
+        "aws",
+        "azure",
+        "gcp"
+      ],
+      "cells": {
+        "aws": "off",
+        "azure": "off",
+        "gcp": "off"
+      }
+    },
+    {
+      "key": "redis",
+      "kind": "crd",
+      "title": "Redis instances",
+      "description": "Redis instances",
+      "providers": [
+        "aws",
+        "azure",
+        "gcp",
+        "alicloud"
+      ],
+      "gaProviders": [
+        "aws",
+        "azure",
+        "gcp"
+      ],
+      "cells": {
+        "alicloud": "off",
+        "aws": "disabled-by-list",
+        "azure": "off",
+        "gcp": "off"
+      }
+    },
+    {
+      "key": "rediscluster",
+      "kind": "crd",
+      "title": "Redis clusters",
+      "description": "Redis clusters",
+      "providers": [
+        "aws",
+        "azure",
+        "gcp",
+        "alicloud"
+      ],
+      "gaProviders": [],
+      "cells": {
+        "alicloud": "off",
+        "aws": "off",
+        "azure": "off",
+        "gcp": "off"
+      }
+    },
+    {
+      "key": "runtimeSecurityAws",
+      "kind": "gate",
+      "title": "Runtime security on AWS",
+      "description": "Runtime security for AWS runtimes",
+      "providers": [
+        "aws"
+      ],
+      "gaProviders": [],
+      "cells": {
+        "aws": "off"
+      }
+    },
+    {
+      "key": "runtimeSecurityAzure",
+      "kind": "gate",
+      "title": "Runtime security on Azure",
+      "description": "Runtime security for Azure runtimes",
+      "providers": [
+        "azure"
+      ],
+      "gaProviders": [],
+      "cells": {
+        "azure": "off"
+      }
+    },
+    {
+      "key": "runtimeSecurityGcp",
+      "kind": "gate",
+      "title": "Runtime security on GCP",
+      "description": "Runtime security for GCP runtimes",
+      "providers": [
+        "gcp"
+      ],
+      "gaProviders": [],
+      "cells": {
+        "gcp": "off"
+      }
+    },
+    {
+      "key": "vpcPeeringSync",
+      "kind": "gate",
+      "title": "VPC peering sync",
+      "description": "Peering sync handling in VPC peering",
+      "providers": [
+        "aws",
+        "azure"
+      ],
+      "gaProviders": [],
+      "cells": {
+        "aws": "off",
+        "azure": "off"
+      }
+    },
+    {
+      "key": "vpcdnslink",
+      "kind": "crd",
+      "title": "VPC DNS link",
+      "description": "VPC DNS link",
+      "providers": [
+        "azure"
+      ],
+      "gaProviders": [],
+      "cells": {
+        "azure": "off"
+      }
+    },
+    {
+      "key": "waf",
+      "kind": "crd",
+      "title": "AWS WAF policies",
+      "description": "AWS WAF policies",
+      "providers": [
+        "aws"
+      ],
+      "gaProviders": [],
+      "cells": {
+        "aws": "off"
+      }
+    }
+  ],
+  "issues": [
+    {
+      "severity": "error",
+      "file": "features_enabled.yaml",
+      "path": "redis[1]",
+      "reason": "unknown provider azur",
+      "effect": "provider azur skipped",
+      "hint": "did you mean azure"
+    }
+  ]
+}

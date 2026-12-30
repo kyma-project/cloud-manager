@@ -12,9 +12,11 @@ const nukeBackupsAzureFlagName = "nukeBackupsAzure"
 // FFNukeBackupsAzure is on where nfsBackup is on for azure, or where its own key is.
 // Listing its own key in the disabled features turns it off; listing nfsBackup turns off only that arm.
 var FFNukeBackupsAzure = &behaviorGate{
-	key:      nukeBackupsAzureFlagName,
-	evaluate: nukeBackupsAzureValue,
-	actsOn:   []cloudcontrolv1beta1.ProviderType{cloudcontrolv1beta1.ProviderAzure},
+	key:         nukeBackupsAzureFlagName,
+	title:       "Backup cleanup on Azure",
+	description: "Deleting the Azure backups left behind when a Kyma cluster is deleted. Also on wherever nfsBackup is on for azure.",
+	evaluate:    nukeBackupsAzureValue,
+	actsOn:      []cloudcontrolv1beta1.ProviderType{cloudcontrolv1beta1.ProviderAzure},
 }
 
 func nukeBackupsAzureValue(e *engine, ctx context.Context) bool {

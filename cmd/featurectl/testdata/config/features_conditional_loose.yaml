@@ -1,0 +1,4 @@
+api:
+  - title: Enable nfsBackup for Team Y
+    key: nfsBackup
+    globalAccount: ga-0004

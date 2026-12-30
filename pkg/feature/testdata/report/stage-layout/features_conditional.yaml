@@ -1,0 +1,17 @@
+nfs:
+  # shoot-id: s-0001, s-0002; requested-by: a@example.com | reason: https://example.com/issues/1
+  - title: Enable SapNfsVolume for Team A
+    provider: openstack
+    shoots: [
+      "s-0001", # env-0 https://api.s-0001.example.com
+      "s-0002"
+    ]
+rediscluster:
+  - title: Enable Redis Cluster for Team Z 1
+    provider: aws
+    shoots: ["s-0003"]
+  # slack 2026-03-07, #team-channel, Jane Doe
+  # env-1 https://api.s-0004.example.com
+  - title: Enable Redis Cluster for Team Z 2
+    provider: aws
+    shoots: ["s-0004"]

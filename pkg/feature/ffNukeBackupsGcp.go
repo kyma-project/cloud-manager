@@ -4,4 +4,8 @@ import cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-cont
 
 const nukeBackupsGcpFlagName = "nukeBackupsGcp"
 
-var FFNukeBackupsGcp = newProviderGate(nukeBackupsGcpFlagName, cloudcontrolv1beta1.ProviderGCP)
+var FFNukeBackupsGcp = newProviderGate(nukeBackupsGcpFlagName,
+	"Backup cleanup on GCP",
+	"Deleting the GCP backups left behind when a Kyma cluster is deleted",
+	cloudcontrolv1beta1.ProviderGCP,
+)

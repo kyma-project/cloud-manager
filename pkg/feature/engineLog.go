@@ -4,9 +4,6 @@ import (
 	"cmp"
 	"slices"
 	"strings"
-
-	cloudcontrolv1beta1 "github.com/kyma-project/cloud-manager/api/cloud-control/v1beta1"
-	"github.com/kyma-project/cloud-manager/pkg/feature/types"
 )
 
 const (
@@ -22,69 +19,6 @@ const (
 	looseHint    = "use " + fileStrict + " for routine per-shoot enablement"
 	matrixLegend = "on=enabled, off=not enabled, conditional=enabled only where a rule matches, disabled-by-list=suppressed by " + fileDisabled
 )
-
-var contextAttributes = []string{
-	types.KeyLandscape, types.KeyFeature, types.KeyPlane, types.KeyProvider, types.KeyBrokerPlan,
-	types.KeyGlobalAccount, types.KeySubAccount, types.KeyKyma, types.KeyShoot, types.KeyRegion,
-	types.KeyAllKindGroups, types.KeyObjKindGroup, types.KeyCrdKindGroup, types.KeyBusolaKindGroup,
-}
-
-type cellState string
-
-const (
-	cellOn             cellState = "on"
-	cellOff            cellState = "off"
-	cellConditional    cellState = "conditional"
-	cellDisabledByList cellState = "disabled-by-list"
-)
-
-type matrixConfig struct {
-	enabled  enableConfig
-	strict   map[string][]compiledRule
-	loose    map[string][]compiledRule
-	disabled map[string]struct{}
-	toggles  map[string]struct{}
-}
-
-func effectiveMatrix(cfg matrixConfig, keys, providers []string) map[string]map[string]cellState {
-	matrix := make(map[string]map[string]cellState, len(keys))
-	for _, key := range keys {
-		cells := make(map[string]cellState, len(providers))
-		for _, provider := range providers {
-			cells[provider] = cfg.cell(key, provider)
-		}
-		matrix[key] = cells
-	}
-	return matrix
-}
-
-func (c matrixConfig) cell(key, provider string) cellState {
-	state := c.enabledState(key, provider, func(rules []compiledRule) bool { return rulesMayApply(rules, provider) })
-	if _, disabled := c.disabled[key]; disabled && state != cellOff {
-		return cellDisabledByList
-	}
-	return state
-}
-
-func (c matrixConfig) enabledState(key, provider string, applies func([]compiledRule) bool) cellState {
-	if slices.Contains(c.enabled[key], provider) {
-		return cellOn
-	}
-	if applies(c.strict[key]) || applies(c.loose[key]) {
-		return cellConditional
-	}
-	if _, isToggle := c.toggles[key]; isToggle && applies(c.loose[wildcardKey]) {
-		return cellConditional
-	}
-	return cellOff
-}
-
-func rulesMayApply(rules []compiledRule, provider string) bool {
-	return slices.ContainsFunc(rules, func(rule compiledRule) bool {
-		want, constrained := rule.attrs[types.KeyProvider]
-		return !constrained || want == provider
-	})
-}
 
 func (e *engine) logStartup(embedded enableConfig) {
 	e.logSources()
@@ -152,8 +86,7 @@ type matrixRow struct {
 
 // matrixRows returns the effective matrix, one row per known key.
 func (e *engine) matrixRows() []matrixRow {
-	providers := cloudcontrolv1beta1.AllProviders()
-	matrix := effectiveMatrix(e.matrix, e.known, providers)
+	providers, matrix := e.matrixCells()
 	rows := make([]matrixRow, 0, len(e.known))
 	for _, key := range e.known {
 		rows = append(rows, matrixRow{key: key, cells: formatMatrixCells(matrix[key], providers)})
@@ -176,11 +109,11 @@ func formatMatrixCells(cells map[string]cellState, providers []string) string {
 }
 
 func (e *engine) logLooseRules() {
-	if len(e.loose) == 0 {
+	if len(e.decoded.set.loose) == 0 {
 		return
 	}
-	e.warn("loose feature rules are active", LogKeyEvent, eventLooseRules, "rules", len(e.loose), "hint", looseHint)
-	for _, unknown := range unknownAttributes(e.loose) {
+	e.warn("loose feature rules are active", LogKeyEvent, eventLooseRules, "rules", len(e.decoded.set.loose), "hint", looseHint)
+	for _, unknown := range unknownAttributes(e.decoded.set.loose) {
 		e.warn("loose feature rule names an attribute the context never carries",
 			LogKeyEvent, eventUnknownAttribute, LogKeyKey, unknown.key, "attribute", unknown.attribute,
 			"hint", "known attributes: "+strings.Join(contextAttributes, ", "))

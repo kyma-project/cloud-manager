@@ -1,0 +1,9 @@
+# WARNING: loose rules are for sporadic exceptions. To enable a feature for specific
+# shoots, use features_conditional (the strict file) instead.
+api:
+  - title: Enable all for Team Z
+    key: '*'
+    globalAccount: ga-0001
+  - title: Enable nfs for Team Z
+    key: nfs
+    globalAccount: ga-0002

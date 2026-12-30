@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "providers": ["aws", "azure", "gcp", "openstack", "alicloud"],
+  "files": {
+    "features_enabled.yaml": "loaded",
+    "features_conditional.yaml": "loaded",
+    "features_conditional_loose.yaml": "absent",
+    "features_disabled.yaml": "loaded"
+  },
+  "features": [
+    {"key": "exposeData", "kind": "gate", "title": "Exposed data", "description": "Reading the exposed data",
+      "providers": ["aws"], "gaProviders": [], "cells": {"aws": "disabled-by-list"}},
+    {"key": "nfs", "kind": "crd", "title": "NFS volumes", "description": "NFS volumes and mounts",
+      "providers": ["aws", "azure", "gcp"], "gaProviders": ["aws", "gcp"], "cells": {"aws": "on", "azure": "off", "gcp": "on"}},
+    {"key": "redis", "kind": "crd", "title": "Redis instances", "description": "Redis instances", "providers": [], "gaProviders": [], "cells": {}},
+    {"key": "waf", "kind": "crd", "title": "AWS WAF policies", "description": "AWS WAF policies",
+      "providers": ["aws"], "gaProviders": [], "cells": {"aws": "conditional"},
+      "rules": {"aws": [{"type": "strict", "title": "Enable WAF", "provider": "aws", "shoots": ["s-0001"]}]}}
+  ],
+  "issues": []
+}

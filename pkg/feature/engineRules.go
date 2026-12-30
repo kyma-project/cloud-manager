@@ -28,6 +28,20 @@ func (r attributeRule) matches(attrs map[string]any) bool {
 	return true
 }
 
+// mayApplyTo reports whether a context of the provider can satisfy the rule: it names no provider, or that one.
+func (r attributeRule) mayApplyTo(provider string) bool {
+	want, constrained := r[types.KeyProvider]
+	return !constrained || want == provider
+}
+
+func (r strictRule) mayApplyTo(provider string) bool {
+	return r.Provider == provider
+}
+
+func (r looseRule) mayApplyTo(provider string) bool {
+	return r.Attributes.mayApplyTo(provider)
+}
+
 type compiledRule struct {
 	label string
 	path  string

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "providers": ["aws", "azure", "gcp", "openstack", "alicloud"],
+  "files": {"features_enabled.yaml": "loaded", "features_conditional.yaml": "loaded", "features_conditional_loose.yaml": "loaded", "features_disabled.yaml": "absent"},
+  "features": [
+    {"key": "nfs", "kind": "crd", "title": "NFS volumes", "description": "NFS volumes",
+      "providers": ["aws", "azure", "gcp", "openstack", "alicloud"], "gaProviders": [],
+      "cells": {"aws": "on", "azure": "conditional", "gcp": "conditional", "openstack": "conditional", "alicloud": "conditional"},
+      "rules": {
+        "azure": [
+          {"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0001"}},
+          {"type": "loose", "title": "Enable nfs for Team Z", "key": "nfs", "attributes": {"globalAccount": "ga-0002"}}],
+        "gcp": [
+          {"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0001"}},
+          {"type": "loose", "title": "Enable nfs for Team Z", "key": "nfs", "attributes": {"globalAccount": "ga-0002"}}],
+        "openstack": [
+          {"type": "strict", "title": "Enable SapNfsVolume for Team A", "provider": "openstack", "shoots": ["s-0001", "s-0002"]},
+          {"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0001"}},
+          {"type": "loose", "title": "Enable nfs for Team Z", "key": "nfs", "attributes": {"globalAccount": "ga-0002"}}],
+        "alicloud": [
+          {"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0001"}},
+          {"type": "loose", "title": "Enable nfs for Team Z", "key": "nfs", "attributes": {"globalAccount": "ga-0002"}}]}},
+    {"key": "rediscluster", "kind": "crd", "title": "Redis clusters", "description": "Redis clusters",
+      "providers": ["aws", "azure", "gcp", "openstack", "alicloud"], "gaProviders": [],
+      "cells": {"aws": "conditional", "azure": "conditional", "gcp": "conditional", "openstack": "conditional", "alicloud": "conditional"},
+      "rules": {
+        "aws": [
+          {"type": "strict", "title": "Enable Redis Cluster for Team Z 1", "provider": "aws", "shoots": ["s-0003"]},
+          {"type": "strict", "title": "Enable Redis Cluster for Team Z 2", "provider": "aws", "shoots": ["s-0004"]},
+          {"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0001"}}],
+        "azure": [{"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0001"}}],
+        "gcp": [{"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0001"}}],
+        "openstack": [{"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0001"}}],
+        "alicloud": [{"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0001"}}]}}
+  ],
+  "issues": []
+}

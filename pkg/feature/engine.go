@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 
 	"github.com/go-logr/logr"
+	"gopkg.in/yaml.v3"
 )
 
 const (
@@ -46,20 +47,29 @@ type engineInput struct {
 	GateKeys        []string
 	EmbeddedEnabled []byte
 	Dir             string
+	Files           map[string]*yaml.Node
 	SkipPkgPath     string
+	Info            map[string]featureInfo
 }
 
 type engine struct {
 	logger      logr.Logger
 	skipPkgPath string
 	matrix      matrixConfig
-	loose       looseConfig
 	sources     map[string]configSource
 	reported    []configIssue
 	known       []string
+	decoded     decodedConfig
 
 	dedup   sync.Map
 	callers sync.Map
+}
+
+// decodedConfig is what the engine decoded from the config, kept for the report.
+type decodedConfig struct {
+	set      *configSet
+	embedded enableConfig
+	info     map[string]featureInfo
 }
 
 type dedupKey struct {
@@ -86,11 +96,11 @@ func newEngine(in engineInput) *engine {
 		e.skipPkgPath = defaultSkipPkgPath
 	}
 
-	set := loadConfigDir(in.Dir, catalog)
+	set := loadConfigSet(in, catalog)
 	embedded, embeddedErr := parseEnableConfig(in.EmbeddedEnabled)
 	enabled, enabledSource, enabledIssues := resolveEnabled(set, embedded, embeddedErr)
 
-	e.loose = set.loose
+	e.decoded = decodedConfig{set: set, embedded: embedded, info: in.Info}
 	e.matrix = matrixConfig{
 		enabled:  enabled,
 		strict:   compileStrictRules(set.strict),
@@ -108,6 +118,13 @@ func newEngine(in engineInput) *engine {
 	}
 	e.logStartup(embedded)
 	return e
+}
+
+func loadConfigSet(in engineInput, keys keyCatalog) *configSet {
+	if in.Files != nil {
+		return loadConfigNodes(in.Files, keys)
+	}
+	return loadConfigDir(in.Dir, keys)
 }
 
 func sourceOf(outcome fileOutcome) configSource {

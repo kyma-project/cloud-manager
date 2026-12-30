@@ -1,0 +1,2 @@
+nfs: [aws, gcp]
+redis: [aws, azur]

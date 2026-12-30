@@ -9,7 +9,7 @@ Features decide which resources and behaviors run per provider. They do NOT cont
 | `pkg/feature/features_enabled.yaml` | Embedded GA config: `key: [provider, ...]` |
 | `pkg/feature/edge/features_enabled.yaml` | Edge config: every feature on. `make test` uses it |
 | `pkg/feature/types/types.go` | `FeatureName` constants (the keys) and context `Key` constants |
-| `pkg/feature/registry.go` | `registry` (CRD features) and `behaviorGateKeys` (behavior gates) |
+| `pkg/feature/registry.go` | `registry` (CRD features) and `behaviorGates` (behavior gates) |
 
 ## Two Kinds of Feature
 
@@ -42,10 +42,10 @@ For a conditional on the feature of an object, for example in a shared pipeline,
 
 ## Defining a New Behavior Gate
 
-1. Add `pkg/feature/ff<Name>.go`: `var <Name> = newGate("<key>")`, or `newProviderGate` for a gate of one provider. Name it without the `FF` prefix; the `FFNukeBackups*` names are legacy.
-2. Add the key to `behaviorGateKeys` in `pkg/feature/registry.go`.
+1. Add `pkg/feature/ff<Name>.go`: `var <Name> = newGate("<key>", "<title>", "<description>")`, or `newProviderGate` for a gate of one provider. The description is the key's Controls text in `docs/operator/feature-configuration.md`. Name it without the `FF` prefix; the `FFNukeBackups*` names are legacy.
+2. Add the gate to `behaviorGates` in `pkg/feature/registry.go`.
 3. List the key with all providers in `pkg/feature/edge/features_enabled.yaml`.
-4. Add a row to the key table in `docs/user/00-70-feature-configuration.md`. `hack/check-feature-docs.sh` checks it against the edge file.
+4. Add a row to the key table in `docs/operator/feature-configuration.md`. `hack/check-feature-docs.sh` checks it against the edge file.
 5. Run `make test-ff`. It validates the embedded and edge configs with the engine. Use `FEATURE_VALIDATE_DIR=<dir>` for another directory.
 
 New features are not in the embedded GA file until they graduate: `docs/contributor/graduating-feature-to-ga.md`.

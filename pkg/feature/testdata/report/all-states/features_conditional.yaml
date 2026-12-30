@@ -1,0 +1,4 @@
+waf:
+  - title: Enable WAF
+    provider: aws
+    shoots: [s-0001]

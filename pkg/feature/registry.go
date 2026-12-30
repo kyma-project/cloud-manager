@@ -14,39 +14,97 @@ import (
 
 // registry holds the toggles of the CRD features, the ones the looper gates on.
 var registry = map[types.FeatureName]*featureToggle{
-	types.FeatureNfs:               {name: types.FeatureNfs},
-	types.FeatureNfsBackup:         {name: types.FeatureNfsBackup},
-	types.FeaturePeering:           {name: types.FeaturePeering},
-	types.FeatureRedis:             {name: types.FeatureRedis},
-	types.FeatureRedisCluster:      {name: types.FeatureRedisCluster},
-	types.FeatureAzureManagedRedis: {name: types.FeatureAzureManagedRedis},
-	types.FeatureVpcDnsLink:        {name: types.FeatureVpcDnsLink},
-	types.FeatureWAF:               {name: types.FeatureWAF},
-	types.FeatureCertificate:       {name: types.FeatureCertificate},
-	types.FeatureAzureRwxPv:        {name: types.FeatureAzureRwxPv},
+	types.FeatureNfs: {
+		name:        types.FeatureNfs,
+		featureInfo: featureInfo{title: "NFS volumes", description: "NFS volumes"},
+	},
+	types.FeatureNfsBackup: {
+		name:        types.FeatureNfsBackup,
+		featureInfo: featureInfo{title: "NFS backups", description: "NFS backups, backup schedules, and restores"},
+	},
+	types.FeaturePeering: {
+		name:        types.FeaturePeering,
+		featureInfo: featureInfo{title: "VPC peering", description: "VPC peering"},
+	},
+	types.FeatureRedis: {
+		name:        types.FeatureRedis,
+		featureInfo: featureInfo{title: "Redis instances", description: "Redis instances"},
+	},
+	types.FeatureRedisCluster: {
+		name:        types.FeatureRedisCluster,
+		featureInfo: featureInfo{title: "Redis clusters", description: "Redis clusters"},
+	},
+	types.FeatureAzureManagedRedis: {
+		name:        types.FeatureAzureManagedRedis,
+		featureInfo: featureInfo{title: "Azure Managed Redis", description: "Azure Managed Redis"},
+	},
+	types.FeatureVpcDnsLink: {
+		name:        types.FeatureVpcDnsLink,
+		featureInfo: featureInfo{title: "VPC DNS link", description: "VPC DNS link"},
+	},
+	types.FeatureWAF: {
+		name:        types.FeatureWAF,
+		featureInfo: featureInfo{title: "AWS WAF policies", description: "AWS WAF policies"},
+	},
+	types.FeatureCertificate: {
+		name:        types.FeatureCertificate,
+		featureInfo: featureInfo{title: "AWS certificates", description: "AWS certificates"},
+	},
+	types.FeatureAzureRwxPv: {
+		name:        types.FeatureAzureRwxPv,
+		featureInfo: featureInfo{title: "Azure Files share cleanup", description: "Cleanup of the Azure Files shares behind released volumes. Acts only where `nukeBackupsAzure` is also on for azure."},
+	},
 }
 
-// behaviorGateKeys are the keys of the exported behavior-gate singletons.
-var behaviorGateKeys = []string{
-	exposeDataFlagName,
-	Nfs41GcpFlagName,
-	nukeBackupsAwsFlagName,
-	nukeBackupsAzureFlagName,
-	nukeBackupsGcpFlagName,
-	runtimeSecurityAwsFlagName,
-	runtimeSecurityAzureFlagName,
-	runtimeSecurityGcpFlagName,
-	vpcPeeringSyncFlagName,
+// behaviorGates are the exported behavior-gate singletons.
+var behaviorGates = []*behaviorGate{
+	ExposeData,
+	Nfs41Gcp,
+	FFNukeBackupsAws,
+	FFNukeBackupsAzure,
+	FFNukeBackupsGcp,
+	RuntimeSecurityAws,
+	RuntimeSecurityAzure,
+	RuntimeSecurityGcp,
+	VpcPeeringSync,
 }
+
+// behaviorGateKeys are the keys of behaviorGates.
+var behaviorGateKeys = func() []string {
+	keys := make([]string, 0, len(behaviorGates))
+	for _, gate := range behaviorGates {
+		keys = append(keys, gate.key)
+	}
+	return keys
+}()
 
 func registryKeys() []types.FeatureName {
 	return slices.Sorted(maps.Keys(registry))
+}
+
+// featureInfo is what a person reads about a key: a short name and what it controls.
+type featureInfo struct {
+	title       string
+	description string
+}
+
+// featureInfos returns the title and description of every registry feature and behavior gate.
+func featureInfos() map[string]featureInfo {
+	infos := make(map[string]featureInfo, len(registry)+len(behaviorGates))
+	for key, toggle := range registry {
+		infos[key] = toggle.featureInfo
+	}
+	for _, gate := range behaviorGates {
+		infos[gate.key] = gate.featureInfo
+	}
+	return infos
 }
 
 var _ types.FeatureToggle = (*featureToggle)(nil)
 
 type featureToggle struct {
 	name types.FeatureName
+	featureInfo
 }
 
 func (t *featureToggle) FeatureName() types.FeatureName { return t.name }
@@ -61,21 +119,22 @@ func (t *featureToggle) valueWith(e *engine, ctx context.Context) bool {
 
 // behaviorGate is a behavior gate: a key evaluated on the engine, in a way fixed at declaration.
 type behaviorGate struct {
-	key      string
+	key string
+	featureInfo
 	evaluate func(e *engine, ctx context.Context) bool
 	// actsOn are the providers whose code reads the gate; empty means all.
 	actsOn []cloudcontrolv1beta1.ProviderType
 }
 
-func newGate(key string, actsOn ...cloudcontrolv1beta1.ProviderType) *behaviorGate {
-	return &behaviorGate{key: key, actsOn: actsOn, evaluate: func(e *engine, ctx context.Context) bool {
+func newGate(key, title, description string, actsOn ...cloudcontrolv1beta1.ProviderType) *behaviorGate {
+	return &behaviorGate{key: key, title: title, description: description, actsOn: actsOn, evaluate: func(e *engine, ctx context.Context) bool {
 		return e.value(ctx, key)
 	}}
 }
 
 // newProviderGate is a gate of one provider, which it supplies itself whatever the context says.
-func newProviderGate(key string, provider cloudcontrolv1beta1.ProviderType) *behaviorGate {
-	return &behaviorGate{key: key, actsOn: []cloudcontrolv1beta1.ProviderType{provider}, evaluate: func(e *engine, ctx context.Context) bool {
+func newProviderGate(key, title, description string, provider cloudcontrolv1beta1.ProviderType) *behaviorGate {
+	return &behaviorGate{key: key, title: title, description: description, actsOn: []cloudcontrolv1beta1.ProviderType{provider}, evaluate: func(e *engine, ctx context.Context) bool {
 		return e.value(withProvider(ctx, string(provider)), key)
 	}}
 }

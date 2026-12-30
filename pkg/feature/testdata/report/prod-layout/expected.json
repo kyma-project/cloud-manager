@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "providers": ["aws", "azure", "gcp", "openstack", "alicloud"],
+  "files": {"features_enabled.yaml": "loaded", "features_conditional.yaml": "loaded", "features_conditional_loose.yaml": "loaded", "features_disabled.yaml": "absent"},
+  "features": [
+    {"key": "nfs", "kind": "crd", "title": "NFS volumes", "description": "NFS volumes",
+      "providers": ["aws", "azure", "gcp", "openstack", "alicloud"], "gaProviders": [],
+      "cells": {"aws": "on", "azure": "conditional", "gcp": "on", "openstack": "conditional", "alicloud": "conditional"},
+      "rules": {
+        "azure": [{"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0003"}}],
+        "openstack": [
+          {"type": "strict", "title": "Enable SapNfsVolume for Team Y", "provider": "openstack", "shoots": ["s-0108"]},
+          {"type": "strict", "title": "Enable SapNfsVolume for Team X", "provider": "openstack", "shoots": ["s-0110", "s-0111"]},
+          {"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0003"}}],
+        "alicloud": [{"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0003"}}]}},
+    {"key": "nfsBackup", "kind": "crd", "title": "NFS backups", "description": "NFS backups",
+      "providers": ["aws", "azure", "gcp", "openstack", "alicloud"], "gaProviders": [],
+      "cells": {"aws": "conditional", "azure": "conditional", "gcp": "conditional", "openstack": "conditional", "alicloud": "conditional"},
+      "rules": {
+        "aws": [
+          {"type": "strict", "title": "Enable NFS Backup for Team Z (aws)", "provider": "aws", "shoots": ["s-0103", "s-0104"]},
+          {"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0003"}},
+          {"type": "loose", "title": "Enable nfsBackup for Team Z", "key": "nfsBackup", "attributes": {"globalAccount": "ga-0004"}}],
+        "azure": [
+          {"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0003"}},
+          {"type": "loose", "title": "Enable nfsBackup for Team Z", "key": "nfsBackup", "attributes": {"globalAccount": "ga-0004"}}],
+        "gcp": [
+          {"type": "strict", "title": "Enable NFS Backup for Team Z (gcp)", "provider": "gcp", "shoots": ["s-0105", "s-0106", "s-0107"]},
+          {"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0003"}},
+          {"type": "loose", "title": "Enable nfsBackup for Team Z", "key": "nfsBackup", "attributes": {"globalAccount": "ga-0004"}}],
+        "openstack": [
+          {"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0003"}},
+          {"type": "loose", "title": "Enable nfsBackup for Team Z", "key": "nfsBackup", "attributes": {"globalAccount": "ga-0004"}}],
+        "alicloud": [
+          {"type": "loose", "title": "Enable all for Team Z", "key": "*", "attributes": {"globalAccount": "ga-0003"}},
+          {"type": "loose", "title": "Enable nfsBackup for Team Z", "key": "nfsBackup", "attributes": {"globalAccount": "ga-0004"}}]}}
+  ],
+  "issues": []
+}
