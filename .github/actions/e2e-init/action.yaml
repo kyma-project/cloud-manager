@@ -132,6 +132,8 @@ runs:
         networkOwner: gardener
         oidcClientId: $OIDC_CLIENT_ID
         oidcIssuerUrl: $OIDC_ISSUER_URL
+        kcpOidcIssuerUrl: https://token.actions.githubusercontent.com
+        kcpOidcAudience: https://kubernetes.default.svc
         administrators:
         $ADMINS_YAML
         overwriteGardenerCredentials: true
@@ -170,6 +172,25 @@ runs:
             default: apigateway-default-cr.yaml
             manifest: api-gateway-manager.yaml
         EOF
+
+    - name: Mint SKR OIDC token
+      shell: bash
+      run: |
+        SKR_TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+          "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://kubernetes.default.svc" \
+          | jq -r '.value')
+        printf '%s' "$SKR_TOKEN" > ./tmp/skr-token
+
+    - name: Start SKR OIDC token refresh loop
+      shell: bash
+      run: |
+        while true; do
+          sleep 540
+          curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://kubernetes.default.svc" \
+            | jq -r '.value' > ./tmp/skr-token || true
+        done &
+        echo "SKR_TOKEN_REFRESH_PID=$!" >> "$GITHUB_ENV"
 
     - name: List directory
       shell: bash
@@ -279,6 +300,8 @@ runs:
         PEERING_NETWORK_TAG: e2e
         GCP_SA_JSON_KEY_PATH: ./tmp/gcp-default.json
         GCP_VPC_PEERING_KEY_PATH: ./tmp/gcp-peering.json
+        SKR_AUTH_MODE: oidc
+        SKR_OIDC_TOKEN_PATH: ./tmp/skr-token
       run: |
         go run ./cmd > ./tmp/cloud-manager.log 2>&1 &
         CLOUD_MANAGER_PID=$!

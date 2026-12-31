@@ -21,6 +21,17 @@ runs:
           echo "CLOUD_MANAGER_PID not set, skipping"
         fi
 
+    - name: Stop SKR token refresh
+      shell: bash
+      if: always()
+      run: |
+        if [ -n "$SKR_TOKEN_REFRESH_PID" ]; then
+          echo "Killing SKR token refresh with PID $SKR_TOKEN_REFRESH_PID"
+          kill $SKR_TOKEN_REFRESH_PID || true
+        else
+          echo "SKR_TOKEN_REFRESH_PID not set, skipping"
+        fi
+
     - name: Stop sim
       shell: bash
       if: always()
