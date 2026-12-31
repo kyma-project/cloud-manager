@@ -11,7 +11,6 @@ import (
 	commonscheme "github.com/kyma-project/cloud-manager/pkg/common/scheme"
 	"github.com/kyma-project/cloud-manager/pkg/external/infrastructuremanagerv1"
 	skrmanager "github.com/kyma-project/cloud-manager/pkg/skr/runtime/manager"
-	"github.com/kyma-project/cloud-manager/pkg/util"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/rest"
@@ -126,15 +125,9 @@ func (f *defaultSkrManagerFactory) getRestConfig(ctx context.Context, runtimeID 
 		return nil, e2elib.ErrGardenerClusterCredentialsExpired
 	}
 
-	gcSummary := &util.GardenerClusterSummary{
-		Key:       gc.Spec.Kubeconfig.Secret.Key,
-		Name:      gc.Spec.Kubeconfig.Secret.Name,
-		Namespace: gc.Spec.Kubeconfig.Secret.Namespace,
-		Shoot:     gc.Spec.Shoot.Name,
-	}
+	restCfgFactory := skrmanager.NewKubeconfigRestConfigFactory(f.kcpClient, gc.Spec.Kubeconfig.Secret.Namespace)
+	restConfig, err := restCfgFactory.RestConfig(ctx, gc.Name)
 
-	skrManagerFactory := skrmanager.NewFactory(f.kcpClient, gcSummary.Namespace)
-	restConfig, err := skrManagerFactory.LoadRestConfig(ctx, gcSummary.Name, gcSummary.Key)
 	if err != nil {
 		return nil, fmt.Errorf("error loading skr rest config: %w", err)
 	}

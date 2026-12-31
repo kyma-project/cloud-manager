@@ -234,11 +234,19 @@ func newProductionFeatureGate() FeatureGate {
 }
 
 func New(activeSkrCollection ActiveSkrCollectionAdmin, kcpCluster cluster.Cluster, reg registry.SkrRegistry, logger logr.Logger) SkrLooper {
+	var restCfgFactory skrmanager.RestConfigFactory
+	namespace := "kcp-system"
+	if skrruntimeconfig.IsOIDC() {
+		restCfgFactory = skrmanager.NewOIDCRestConfigFactory(kcpCluster.GetAPIReader(), namespace, skrruntimeconfig.SkrRuntimeConfig.OidcTokenPath)
+	} else {
+		restCfgFactory = skrmanager.NewKubeconfigRestConfigFactory(kcpCluster.GetAPIReader(), namespace)
+	}
 	l := &skrLooper{
 		ActiveSkrCollectionAdmin: activeSkrCollection,
 		logger:                   logger,
 		kcpCluster:               kcpCluster,
 		managerFactory:           skrmanager.NewFactory(kcpCluster.GetAPIReader(), "kcp-system"),
+		restConfigFactory:        restCfgFactory,
 		skrStatusSaver:           NewSkrStatusSaver(NewSkrStatusRepo(kcpCluster.GetClient()), "kcp-system"),
 		registry:                 reg,
 		gate:                     newProductionFeatureGate(),
@@ -260,11 +268,12 @@ func New(activeSkrCollection ActiveSkrCollectionAdmin, kcpCluster cluster.Cluste
 type skrLooper struct {
 	ActiveSkrCollectionAdmin
 
-	logger         logr.Logger
-	kcpCluster     cluster.Cluster
-	managerFactory skrmanager.Factory
-	registry       registry.SkrRegistry
-	skrStatusSaver SkrStatusSaver
+	logger            logr.Logger
+	kcpCluster        cluster.Cluster
+	managerFactory    skrmanager.Factory
+	registry          registry.SkrRegistry
+	skrStatusSaver    SkrStatusSaver
+	restConfigFactory skrmanager.RestConfigFactory
 	// gate is shared by every runner the looper builds
 	gate FeatureGate
 
@@ -457,7 +466,7 @@ func (l *skrLooper) handleOneSkr(skrWorkerId int, kymaName string) {
 	ctx := composed.LoggerIntoCtx(workerCtx, logger)
 
 	tCM := time.Now()
-	skrManager, scope, err := l.managerFactory.CreateManager(ctx, kymaName, logger)
+	skrManager, scope, err := l.managerFactory.CreateManager(ctx, kymaName, logger, l.restConfigFactory)
 	metrics.SkrLooperConnectPhaseSeconds.WithLabelValues("create_manager", kymaName, strconv.FormatBool(ctx.Err() != nil)).Observe(time.Since(tCM).Seconds())
 
 	if errors.Is(err, context.DeadlineExceeded) {

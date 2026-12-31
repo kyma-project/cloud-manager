@@ -62,7 +62,8 @@ func CreateGardenerClusterCR(ctx context.Context, infra testinfra.Infra, gardene
 		ApplyOnObject(gardenerCluster)
 
 	if givenSummary.Name == "" {
-		givenSummary.Name = fmt.Sprintf("kubeconfig-%s", gardenerCluster.GetName())
+		givenSummary.Name = gardenerCluster.GetName()
+
 	}
 	if givenSummary.Namespace == "" {
 		givenSummary.Namespace = DefaultKcpNamespace
@@ -81,7 +82,7 @@ func CreateGardenerClusterCR(ctx context.Context, infra testinfra.Infra, gardene
 	}
 
 	secret := &corev1.Secret{
-		Name:      givenSummary.Name,
+		Name:      fmt.Sprintf("kubeconfig-%s", givenSummary.Name),
 		Namespace: givenSummary.Namespace,
 	}
 	b, err := kubeconfigToBytes(restConfigToKubeconfig(infra.SKR().Cfg()))

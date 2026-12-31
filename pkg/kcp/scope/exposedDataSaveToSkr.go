@@ -6,6 +6,7 @@ import (
 	"github.com/elliotchance/pie/v2"
 	commonscheme "github.com/kyma-project/cloud-manager/pkg/common/scheme"
 	"github.com/kyma-project/cloud-manager/pkg/composed"
+	skrruntimeconfig "github.com/kyma-project/cloud-manager/pkg/skr/runtime/config"
 	skrmanager "github.com/kyma-project/cloud-manager/pkg/skr/runtime/manager"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -16,9 +17,15 @@ import (
 func exposedDataSaveToSkr(ctx context.Context, st composed.State) (error, context.Context) {
 	state := st.(*State)
 
-	skrManagerFactory := skrmanager.NewFactory(state.Cluster().ApiReader(), state.gardenerClusterSummary.Namespace)
+	var restCfgFactory skrmanager.RestConfigFactory
+	namespace := state.gardenerClusterSummary.Namespace // "kcp-system"
+	if skrruntimeconfig.IsOIDC() {
+		restCfgFactory = skrmanager.NewOIDCRestConfigFactory(state.Cluster().ApiReader(), namespace, skrruntimeconfig.SkrRuntimeConfig.OidcTokenPath)
+	} else {
+		restCfgFactory = skrmanager.NewKubeconfigRestConfigFactory(state.Cluster().ApiReader(), namespace)
+	}
 
-	restConfig, err := skrManagerFactory.LoadRestConfig(ctx, state.gardenerClusterSummary.Name, state.gardenerClusterSummary.Key)
+	restConfig, err := restCfgFactory.RestConfig(ctx, state.gardenerCluster.GetName())
 	if err != nil {
 		return composed.LogErrorAndReturn(err, "Error creating rest config", composed.StopWithRequeue, ctx)
 	}

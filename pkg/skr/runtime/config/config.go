@@ -31,6 +31,22 @@ type ConfigStruct struct {
 	// dropped (coalesced), so a hot SKR cannot monopolize the notification sleeve. It does NOT
 	// bound the cyclic sleeve — every SKR still gets its normal fair cyclic turn.
 	NotifMinInterval string `yaml:"notifMinInterval,omitempty" json:"notifMinInterval,omitempty"`
+
+	// OidcTokenPath is the filesystem path of the projected service-account token used when
+	// skrAuthentication.mode is "oidc". The kubelet rotates this file automatically.
+	OidcTokenPath string `yaml:"oidcTokenPath,omitempty" json:"oidcTokenPath,omitempty"`
+}
+
+// SkrAuthConfig holds the skrAuthentication config section as specified in #11788.
+// It is a separate top-level section so the mode can be changed independently of skrRuntime.
+type SkrAuthConfig struct {
+	Mode string `yaml:"mode" json:"mode"`
+}
+
+var SkrAuthentication = &SkrAuthConfig{}
+
+func IsOIDC() bool {
+	return SkrAuthentication.Mode == "oidc"
 }
 
 func (c *ConfigStruct) AfterConfigLoaded() {
@@ -125,8 +141,23 @@ func InitConfig(cfg config.Config) {
 			config.DefaultScalar("10s"),
 			config.SourceEnv("SKR_RUNTIME_NOTIF_MIN_INTERVAL"),
 		),
+		config.Path(
+			"oidcTokenPath",
+			config.DefaultScalar("/var/run/secrets/skr-token/token"),
+			config.SourceEnv("SKR_OIDC_TOKEN_PATH"),
+		),
 		config.SourceFile("skrRuntime.yaml"),
 		config.Bind(SkrRuntimeConfig),
+	)
+	cfg.Path(
+		"skrAuthentication",
+		config.Path(
+			"mode",
+			config.DefaultScalar("kubeconfig"),
+			config.SourceEnv("SKR_AUTH_MODE"),
+		),
+		config.SourceFile("skrAuthentication.yaml"),
+		config.Bind(SkrAuthentication),
 	)
 }
 
